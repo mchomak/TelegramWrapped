@@ -11,6 +11,19 @@ ZONE = ZoneInfo('Europe/Moscow')
 SINCE = datetime(2025, 12, 1, tzinfo=ZONE)
 
 class DiscoveryTests(unittest.TestCase):
+    def test_transfer_backup_is_excluded_from_parent_scan(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backup = root / 'private_transfer' / 'chat'
+            backup.mkdir(parents=True)
+            (backup / 'result.json').write_text(json.dumps({'messages': [
+                {'id': 1, 'date': '2025-12-01', 'file': 'missing.ogg'}
+            ]}), encoding='utf-8')
+            media, _ = scan(root, SINCE, None, ZONE, ZONE)
+            self.assertEqual(media, [])
+            selected, _ = scan(backup, SINCE, None, ZONE, ZONE)
+            self.assertEqual(len(selected), 1)
+
     def test_single_chat_dates_and_missing(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

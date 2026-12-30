@@ -1,0 +1,33 @@
+# Optional: use with compose.yaml after preparing the private directories.
+services:
+  backend:
+    environment:
+      TW_DRAFTS_DIR: /drafts
+    volumes:
+      - type: bind
+        source: ${TW_PORTABLE_DIR:?Set TW_PORTABLE_DIR to an existing private directory}/runtime/app_data
+        target: /var/lib/telegram-wrapped
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TW_PORTABLE_DIR:?Set TW_PORTABLE_DIR to an existing private directory}/runtime/output_data
+        target: /output
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TW_PORTABLE_DIR:?Set TW_PORTABLE_DIR to an existing private directory}/runtime/drafts
+        target: /drafts
+        bind:
+          create_host_path: false
+  worker:
+    volumes:
+      - type: bind
+        source: ${TW_PORTABLE_DIR:?Set TW_PORTABLE_DIR to an existing private directory}/runtime/app_data
+        target: /var/lib/telegram-wrapped
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TW_PORTABLE_DIR:?Set TW_PORTABLE_DIR to an existing private directory}/runtime/output_data
+        target: /output
+        bind:
+          create_host_path: false

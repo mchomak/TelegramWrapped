@@ -48,7 +48,7 @@ def _reparse(path):
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, 'st_file_attributes', 0) & 0x400)
 
 def _paths(root, report):
-    excluded = {'.git', '.venv', '.autopilot', '.asr-smoke', '__pycache__', 'node_modules', 'models', 'data_local', 'output'}
+    excluded = {'.git', '.venv', '.autopilot', '.asr-smoke', '__pycache__', 'node_modules', 'models', 'data_local', 'output', 'private_transfer'}
     if any(_reparse(part) for part in (root, *root.parents)):
         report['unsafe_paths'] += 1
         return

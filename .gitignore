@@ -189,6 +189,10 @@
 !/.autopilot/2026-12-30-semantic/tickets/*.md
 
 # Keep local workflow state, machine-specific reports and Python caches out of Git.
+/private_transfer/
+/compose.portable.local.yaml
+!/compose.portable.yaml
+!/docs/stabilization/PORTABLE_STORAGE.md
 /.autopilot/
 /docs/audit/TEST_RESULTS.md
 **/__pycache__/
