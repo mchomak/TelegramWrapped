@@ -1,0 +1,3363 @@
+{
+  "schema_version": "0.1",
+  "metrics": {
+    "a1": {
+      "metric_id": "a1",
+      "value": 0,
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "by_actor": {},
+        "by_type": {},
+        "unknown_author_messages": 0,
+        "conflicted_keys_excluded": 0
+      }
+    },
+    "a10": {
+      "metric_id": "a10",
+      "value": 0,
+      "units": "active_days",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "dates": []
+      }
+    },
+    "a2": {
+      "metric_id": "a2",
+      "value": {
+        "by_actor": {},
+        "counts": {},
+        "unknown": 0
+      },
+      "units": "percent",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": 0,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "a3": {
+      "metric_id": "a3",
+      "value": 0,
+      "units": "words",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "by_mode": {
+          "written": 0,
+          "spoken": 0,
+          "combined": 0
+        },
+        "by_actor": {},
+        "tokenizer": "unicode alphabetic token; excludes URLs, @handles and numeric-only runs"
+      }
+    },
+    "a4": {
+      "metric_id": "a4",
+      "value": {
+        "including_spaces": 0,
+        "excluding_whitespace": 0,
+        "by_actor": {}
+      },
+      "units": "unicode_code_points",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "channel": "written"
+      }
+    },
+    "a5": {
+      "metric_id": "a5",
+      "value": {
+        "total_pages": 0.0,
+        "written_pages": 0.0,
+        "spoken_pages": 0.0
+      },
+      "units": "pages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "words_per_page": 250,
+        "by_mode": {
+          "written": 0,
+          "spoken": 0,
+          "combined": 0
+        }
+      }
+    },
+    "a6": {
+      "metric_id": "a6",
+      "value": {
+        "messages_per_covered_day": null,
+        "messages_per_active_day": null,
+        "covered_days": 0,
+        "observed_days": 0
+      },
+      "units": "messages_per_day",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Declared complete day coverage unavailable; covered-day rate uses observed active dates only.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "a7": {
+      "metric_id": "a7",
+      "value": {
+        "by_type": {},
+        "unknown_type_count": 0
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "a8": {
+      "metric_id": "a8",
+      "value": {
+        "written_words": 0,
+        "spoken_words": 0,
+        "written_fraction": null,
+        "spoken_fraction": null
+      },
+      "units": "fraction",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "a9": {
+      "metric_id": "a9",
+      "value": {
+        "leaders": [],
+        "words": null,
+        "by_actor": {},
+        "unknown_author_words": 0
+      },
+      "units": "words",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b1": {
+      "metric_id": "b1",
+      "value": {
+        "leaders": [],
+        "by_hour": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 0,
+          "13": 0,
+          "14": 0,
+          "15": 0,
+          "16": 0,
+          "17": 0,
+          "18": 0,
+          "19": 0,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0
+        }
+      },
+      "units": "messages_by_hour",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b10": {
+      "metric_id": "b10",
+      "value": {
+        "weekdays": {
+          "count": 0,
+          "covered_days": 0,
+          "average": null
+        },
+        "weekend": {
+          "count": 0,
+          "covered_days": 0,
+          "average": null
+        }
+      },
+      "units": "messages_per_day_type",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b11": {
+      "metric_id": "b11",
+      "value": {
+        "leaders": [],
+        "by_window": {},
+        "count": null
+      },
+      "units": "messages_per_7_days",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b12": {
+      "metric_id": "b12",
+      "value": {
+        "calendar": {},
+        "zero_days_included": false
+      },
+      "units": "messages_by_date",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b13": {
+      "metric_id": "b13",
+      "value": {
+        "by_month": {},
+        "by_actor_month": {},
+        "covered_months": [],
+        "incomplete_coverage": true
+      },
+      "units": "messages_by_month",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b14": {
+      "metric_id": "b14",
+      "value": {
+        "count": null,
+        "message_ids": [],
+        "window_seconds": 3600
+      },
+      "units": "messages_per_hour",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b2": {
+      "metric_id": "b2",
+      "value": {
+        "dates": [],
+        "count": null,
+        "message_ids": {}
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b3": {
+      "metric_id": "b3",
+      "value": {
+        "leaders": [],
+        "by_month": {},
+        "max_count": null,
+        "complete_coverage": false
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Month completeness is unknown; no partial month is inferred as complete.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b4": {
+      "metric_id": "b4",
+      "value": {
+        "leaders": [],
+        "counts": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "covered_days": {},
+        "average_per_covered_day": {
+          "0": null,
+          "1": null,
+          "2": null,
+          "3": null,
+          "4": null,
+          "5": null,
+          "6": null
+        }
+      },
+      "units": "messages_per_weekday",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b5": {
+      "metric_id": "b5",
+      "value": {
+        "leaders": [],
+        "counts": {
+          "winter": 0,
+          "spring": 0,
+          "summer": 0,
+          "autumn": 0
+        },
+        "covered_days": {
+          "winter": 0,
+          "spring": 0,
+          "summer": 0,
+          "autumn": 0
+        }
+      },
+      "units": "messages_by_season",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b6": {
+      "metric_id": "b6",
+      "value": {
+        "night_count": 0,
+        "dated_count": 0,
+        "fraction": null,
+        "by_actor": {}
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b7": {
+      "metric_id": "b7",
+      "value": {
+        "by_actor": {}
+      },
+      "units": "fraction",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b8": {
+      "metric_id": "b8",
+      "value": {
+        "local_time": null,
+        "dates": [],
+        "authors": [],
+        "message_ids": []
+      },
+      "units": "local_time",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "b9": {
+      "metric_id": "b9",
+      "value": {
+        "morning_count": 0,
+        "dated_count": 0,
+        "fraction": null,
+        "by_actor": {}
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c1": {
+      "metric_id": "c1",
+      "value": {
+        "hours": 0.0,
+        "seconds": 0,
+        "known_duration_messages": 0,
+        "duration_unknown_messages": 0,
+        "round_video_seconds": 0
+      },
+      "units": "hours",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": 0,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "by_actor_seconds": {}
+      }
+    },
+    "c10": {
+      "metric_id": "c10",
+      "value": {
+        "count": 0,
+        "by_actor": {}
+      },
+      "units": "video_messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c11": {
+      "metric_id": "c11",
+      "value": {
+        "duration_seconds": 0,
+        "known_duration_count": 0,
+        "unknown_duration_count": 0
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c16": {
+      "metric_id": "c16",
+      "value": {
+        "by_actor": {}
+      },
+      "units": "fraction",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c17": {
+      "metric_id": "c17",
+      "value": {
+        "max_run": null,
+        "runs": [],
+        "actors": [],
+        "gap_seconds": 10800
+      },
+      "units": "consecutive_voice_messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c2": {
+      "metric_id": "c2",
+      "value": {
+        "by_actor_seconds": {},
+        "leaders": [],
+        "speaker_identity": "message sender; actual recorded speaker is not known"
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c3": {
+      "metric_id": "c3",
+      "value": {
+        "voice_message": 0,
+        "audio": 0,
+        "by_actor": {}
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c4": {
+      "metric_id": "c4",
+      "value": {
+        "duration_seconds": null,
+        "messages": []
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c5": {
+      "metric_id": "c5",
+      "value": {
+        "mean_seconds": null,
+        "known_duration_count": 0,
+        "by_actor": {}
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c6": {
+      "metric_id": "c6",
+      "value": {
+        "spoken_words": 0,
+        "by_actor": {},
+        "by_type": {},
+        "media_files": 0,
+        "completed_nonempty_asr_files": 0,
+        "asr_coverage_fraction": null,
+        "known_duration_seconds": 0,
+        "duration_coverage_files": 0
+      },
+      "units": "words",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c7": {
+      "metric_id": "c7",
+      "value": {
+        "words_per_minute": null,
+        "spoken_words_with_known_duration": 0,
+        "duration_seconds": 0,
+        "eligible_files": 0,
+        "by_actor_words_per_minute": {}
+      },
+      "units": "words_per_minute",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "c8": {
+      "metric_id": "c8",
+      "value": {
+        "date": null,
+        "dates": [],
+        "duration_seconds": null
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "quantitative-1.0",
+      "scope": {
+        "mode": "combined",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d1": {
+      "metric_id": "d1",
+      "value": {
+        "by_actor": {},
+        "eligible_sessions": 0,
+        "incomplete_left_sessions": 0
+      },
+      "units": "sessions",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d10": {
+      "metric_id": "d10",
+      "value": {
+        "message_count": null,
+        "winners": []
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d11": {
+      "metric_id": "d11",
+      "value": {
+        "by_chat": {},
+        "longest_streak_days": null
+      },
+      "units": "days",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d12": {
+      "metric_id": "d12",
+      "value": {
+        "max_internal_gap_seconds": null,
+        "longest_gap": null,
+        "ties": [],
+        "long_pauses_separate": []
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d13": {
+      "metric_id": "d13",
+      "value": {
+        "by_actor": {},
+        "long_pauses": []
+      },
+      "units": "returns",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d14": {
+      "metric_id": "d14",
+      "value": {
+        "reply_count": 0,
+        "resolved_count": 0,
+        "unresolved_count": 0,
+        "by_actor": {}
+      },
+      "units": "replies",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d15": {
+      "metric_id": "d15",
+      "value": {
+        "by_actor": {},
+        "heuristic": "question punctuation or Russian marker ли/неужели/разве",
+        "spoken_punctuation_is_not_reliable": true
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Question detection is a lexical heuristic; spoken punctuation is not reliable evidence.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d16": {
+      "metric_id": "d16",
+      "value": {
+        "characters": null,
+        "winners": []
+      },
+      "units": "unicode_code_points",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d17": {
+      "metric_id": "d17",
+      "value": {
+        "by_actor": {}
+      },
+      "units": "characters_per_message",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d18": {
+      "metric_id": "d18",
+      "value": {
+        "by_actor": {},
+        "edited_count": 0,
+        "history_completeness": "unknown_without_export_edit_history"
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "An absent edit marker does not prove the message was never edited.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d19": {
+      "metric_id": "d19",
+      "value": {
+        "pair_count": 0,
+        "unique_message_count": 0,
+        "pairs": []
+      },
+      "units": "message_pairs",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d2": {
+      "metric_id": "d2",
+      "value": {
+        "by_actor": {},
+        "eligible_sessions": 0,
+        "incomplete_right_sessions": 0
+      },
+      "units": "sessions",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d3": {
+      "metric_id": "d3",
+      "value": {
+        "median_seconds": null,
+        "observations": 0,
+        "by_kind": {
+          "implicit": {
+            "observations": 0,
+            "median_seconds": null,
+            "values_seconds": []
+          },
+          "explicit": {
+            "observations": 0,
+            "median_seconds": null,
+            "values_seconds": []
+          },
+          "reaction": {
+            "observations": 0,
+            "median_seconds": null,
+            "values_seconds": []
+          }
+        }
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d4": {
+      "metric_id": "d4",
+      "value": {
+        "fast_count": 0,
+        "eligible_count": 0,
+        "fraction": null,
+        "threshold_seconds": 60
+      },
+      "units": "fraction",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d5": {
+      "metric_id": "d5",
+      "value": {
+        "max_seconds": null,
+        "winners": [],
+        "late_exclusions": []
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d6": {
+      "metric_id": "d6",
+      "value": {
+        "maximum_messages": null,
+        "leaders": []
+      },
+      "units": "messages",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d7": {
+      "metric_id": "d7",
+      "value": {
+        "by_actor": {}
+      },
+      "units": "fraction",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d8": {
+      "metric_id": "d8",
+      "value": {
+        "session_count": 0,
+        "incomplete_boundary_sessions": 0,
+        "sessions": []
+      },
+      "units": "sessions",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "d9": {
+      "metric_id": "d9",
+      "value": {
+        "duration_seconds": null,
+        "winners": []
+      },
+      "units": "seconds",
+      "status": "unavailable",
+      "method_version": "habits-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e1": {
+      "metric_id": "e1",
+      "value": {
+        "top": [],
+        "snapshot": true
+      },
+      "units": "reaction_snapshot_count",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Reactions are export-time snapshot tallies, not a complete event history.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e10": {
+      "metric_id": "e10",
+      "value": {
+        "top": [],
+        "known_identity_sends": 0,
+        "unknown_identity_sends": 0
+      },
+      "units": "sticker_sends",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e11": {
+      "metric_id": "e11",
+      "value": {
+        "count": 0,
+        "by_actor": {}
+      },
+      "units": "stickers",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e12": {
+      "metric_id": "e12",
+      "value": {
+        "top": [],
+        "unknown_pack_sends": 0
+      },
+      "units": "sticker_pack_sends",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e13": {
+      "metric_id": "e13",
+      "value": {
+        "top": [],
+        "unknown_identity_sends": 0
+      },
+      "units": "gif_sends",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e14": {
+      "metric_id": "e14",
+      "value": {
+        "seconds": null,
+        "responses": []
+      },
+      "units": "seconds",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e15": {
+      "metric_id": "e15",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "e2": {
+      "metric_id": "e2",
+      "value": {
+        "snapshot_total": 0,
+        "snapshot_known_total": 0,
+        "confirmed_recent_events": 0,
+        "by_actor_recent_events": {},
+        "unattributed_snapshot_count": 0,
+        "missing_snapshot_count_rows": 0
+      },
+      "units": "reactions",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": 0,
+      "denominator": 0,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Recent identified actors are details of snapshot tallies and are not added to snapshot_count.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e3": {
+      "metric_id": "e3",
+      "value": {
+        "by_actor": {},
+        "counts_by_actor": {}
+      },
+      "units": "reaction_key",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e5": {
+      "metric_id": "e5",
+      "value": {
+        "by_actor": {},
+        "unknown_actor_count": 0
+      },
+      "units": "confirmed_recent_reactions",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e6": {
+      "metric_id": "e6",
+      "value": {
+        "top": [],
+        "count": 0
+      },
+      "units": "text_emoji_clusters",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Common emoji sequences are counted; unsupported Unicode emoji sequences may be missed or split.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e7": {
+      "metric_id": "e7",
+      "value": {
+        "total": 0,
+        "by_actor": {},
+        "unknown_author_count": 0
+      },
+      "units": "text_emoji_clusters",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Common emoji sequences are counted; unsupported Unicode emoji sequences may be missed or split.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e8": {
+      "metric_id": "e8",
+      "value": {
+        "unique_count": 0,
+        "unique": [],
+        "by_actor": {}
+      },
+      "units": "unique_text_emoji_clusters",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Common emoji sequences are counted; unsupported Unicode emoji sequences may be missed or split.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "e9": {
+      "metric_id": "e9",
+      "value": {
+        "max_count": null,
+        "message_keys": [],
+        "meaning": "emoji count, not emotional state"
+      },
+      "units": "text_emoji_clusters",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Common emoji sequences are counted; unsupported Unicode emoji sequences may be missed or split.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f1": {
+      "metric_id": "f1",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": 0,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "surface-normalized forms; Russian lemmatization is not bundled",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f10": {
+      "metric_id": "f10",
+      "value": null,
+      "units": "mentions",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "no reviewed person alias dictionary supplied",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f11": {
+      "metric_id": "f11",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "only supplied vocative dictionary candidates",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f12": {
+      "metric_id": "f12",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "surface dictionary heuristic; contextual uses may be false positives",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f15": {
+      "metric_id": "f15",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "repeated-letter runs are observable; repeated syllables are not inferred",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f16": {
+      "metric_id": "f16",
+      "value": {
+        "latin_token_count": 0,
+        "confirmed_english_count": 0,
+        "confirmed_words": {}
+      },
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Latin-script tokens are only language candidates unless in supplied dictionary",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f17": {
+      "metric_id": "f17",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "export_notice": "Phrase text and phrase details omitted for privacy."
+    },
+    "f18": {
+      "metric_id": "f18",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "only observed months are listed; incomplete month coverage remains unknown",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f2": {
+      "metric_id": "f2",
+      "value": {},
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "surface-normalized forms, not lemmatized",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f20": {
+      "metric_id": "f20",
+      "value": {
+        "overall": [],
+        "by_actor": {},
+        "by_channel": {
+          "written": [],
+          "spoken": []
+        }
+      },
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "word cloud data only; no rendering",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f3": {
+      "metric_id": "f3",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "surface forms; minimum comparison sample may be unmet",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {
+        "words_by_actor": {},
+        "minimum_words": 500
+      }
+    },
+    "f4": {
+      "metric_id": "f4",
+      "value": null,
+      "units": "",
+      "status": "deferred",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "explicitly deferred by METRICS_DEFINITIONS.md",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f5": {
+      "metric_id": "f5",
+      "value": {
+        "2": [],
+        "3": [],
+        "4": [],
+        "5": []
+      },
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "ngrams use surface forms, not lemmata",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "export_notice": "Phrase text and phrase details omitted for privacy."
+    },
+    "f6": {
+      "metric_id": "f6",
+      "value": null,
+      "units": "",
+      "status": "deferred",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "explicitly deferred by METRICS_DEFINITIONS.md",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f7": {
+      "metric_id": "f7",
+      "value": {
+        "written": {
+          "unique_normalized_forms": 0
+        },
+        "spoken": {
+          "unique_normalized_forms": 0
+        },
+        "combined": {
+          "unique_normalized_forms": 0
+        },
+        "unique_lemmas": null
+      },
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "unique lemmas unavailable without a morphology resource",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f8": {
+      "metric_id": "f8",
+      "value": [],
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "f8 requires a single chat-scoped context",
+        "candidate sequence is not proof of borrowing",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "f9": {
+      "metric_id": "f9",
+      "value": null,
+      "units": "count",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g1": {
+      "metric_id": "g1",
+      "value": null,
+      "units": "matches",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "No profanity lexicon was supplied; counts are unknown, not zero.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g10": {
+      "metric_id": "g10",
+      "value": {
+        "date": null,
+        "count": 0,
+        "ties": []
+      },
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "textual marker heuristic",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g11": {
+      "metric_id": "g11",
+      "value": {
+        "total_groups": 0,
+        "by_actor": {},
+        "by_channel": {
+          "combined": 0
+        }
+      },
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "explicit dictionary match; idiomatic/context false positives are possible",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g12": {
+      "metric_id": "g12",
+      "value": {
+        "total_groups": 0,
+        "by_actor": {},
+        "by_channel": {
+          "combined": 0
+        }
+      },
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "explicit dictionary match; idiomatic/context false positives are possible",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g13": {
+      "metric_id": "g13",
+      "value": {
+        "morning_count": 0,
+        "night_count": 0,
+        "by_actor": {
+          "morning": {},
+          "night": {}
+        },
+        "by_channel": {
+          "written": {
+            "morning_count": 0,
+            "night_count": 0
+          },
+          "spoken": {
+            "morning_count": 0,
+            "night_count": 0
+          }
+        }
+      },
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "fixed whole-token phrase matcher; variants may be missed",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g14": {
+      "metric_id": "g14",
+      "value": [],
+      "units": "candidate_mentions",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "dictionary candidates require human context review",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g15": {
+      "metric_id": "g15",
+      "value": [],
+      "units": "observable_style_score",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "formula is punctuation + emoji clusters + caps tokens + repeated-letter groups; not emotion",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g2": {
+      "metric_id": "g2",
+      "value": null,
+      "units": "matches_per_1000_words",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "No profanity lexicon was supplied; counts are unknown, not zero.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g3": {
+      "metric_id": "g3",
+      "value": null,
+      "units": "matches",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "No profanity lexicon was supplied; counts are unknown, not zero.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g4": {
+      "metric_id": "g4",
+      "value": null,
+      "units": "matches",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "No profanity lexicon was supplied; counts are unknown, not zero.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g5": {
+      "metric_id": "g5",
+      "value": null,
+      "units": "matches",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "No profanity lexicon was supplied; counts are unknown, not zero.",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g6": {
+      "metric_id": "g6",
+      "value": {
+        "total_groups": 0,
+        "by_channel": {},
+        "by_actor": {}
+      },
+      "units": "textual_marker_groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "text markers are not evidence of actual laughter",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g7": {
+      "metric_id": "g7",
+      "value": [],
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "dictionary/regex textual marker heuristic",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g8": {
+      "metric_id": "g8",
+      "value": null,
+      "units": "characters",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "textual marker only",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "g9": {
+      "metric_id": "g9",
+      "value": {},
+      "units": "groups",
+      "status": "partial",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "not a measure of humor",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h1": {
+      "metric_id": "h1",
+      "value": {
+        "count": 0,
+        "by_actor": {}
+      },
+      "units": "photos",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h11": {
+      "metric_id": "h11",
+      "value": {
+        "count": 0,
+        "by_mime_or_extension": {}
+      },
+      "units": "documents",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h13": {
+      "metric_id": "h13",
+      "value": {
+        "date": null,
+        "dates": [],
+        "count": null,
+        "by_type": {}
+      },
+      "units": "media_messages",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h14": {
+      "metric_id": "h14",
+      "value": {
+        "top": [],
+        "unknown_forward_files": 0,
+        "non_forward_files": 0
+      },
+      "units": "forwarded_file_sends",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h2": {
+      "metric_id": "h2",
+      "value": {
+        "count": 0,
+        "by_type": {
+          "video": 0
+        }
+      },
+      "units": "videos",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h3": {
+      "metric_id": "h3",
+      "value": {
+        "known_bytes": null,
+        "decimal_gigabytes": null,
+        "known_size_messages": 0,
+        "unknown_size_messages": 0
+      },
+      "units": "decimal_GB",
+      "status": "unavailable",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h4": {
+      "metric_id": "h4",
+      "value": {
+        "forward_count": 0,
+        "by_actor": {},
+        "by_origin_kind": {}
+      },
+      "units": "forwarded_messages",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h5": {
+      "metric_id": "h5",
+      "value": {
+        "total_occurrences": 0,
+        "by_actor": {},
+        "forwarded_occurrences": 0,
+        "occurrences": []
+      },
+      "units": "url_occurrences",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "h6": {
+      "metric_id": "h6",
+      "value": {
+        "top": []
+      },
+      "units": "URL_occurrences",
+      "status": "partial",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "i1": {
+      "metric_id": "i1",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i10": {
+      "metric_id": "i10",
+      "value": null,
+      "units": "mentions",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "no reviewed place alias dictionary supplied",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "i14": {
+      "metric_id": "i14",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i15": {
+      "metric_id": "i15",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i16": {
+      "metric_id": "i16",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i17": {
+      "metric_id": "i17",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i18": {
+      "metric_id": "i18",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i19": {
+      "metric_id": "i19",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i2": {
+      "metric_id": "i2",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i20": {
+      "metric_id": "i20",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i21": {
+      "metric_id": "i21",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i22": {
+      "metric_id": "i22",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i23": {
+      "metric_id": "i23",
+      "value": {
+        "timestamp": null,
+        "message_keys": [],
+        "authors": []
+      },
+      "units": "message",
+      "status": "unavailable",
+      "method_version": "media-reactions-1.0",
+      "scope": {
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00",
+        "timezone": "Europe/Moscow"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "i24": {
+      "metric_id": "i24",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i25": {
+      "metric_id": "i25",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i3": {
+      "metric_id": "i3",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i4": {
+      "metric_id": "i4",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i5": {
+      "metric_id": "i5",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i6": {
+      "metric_id": "i6",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i7": {
+      "metric_id": "i7",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i8": {
+      "metric_id": "i8",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 3
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "i9": {
+      "metric_id": "i9",
+      "value": null,
+      "units": "mentions",
+      "status": "unavailable",
+      "method_version": "lexical-1.0",
+      "scope": {
+        "mode": "combined",
+        "timezone": "Europe/Moscow",
+        "period_start": "2025-12-01T00:00:00+03:00",
+        "period_end": "2027-01-01T00:00:00+03:00"
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "no reviewed person alias dictionary supplied",
+        "Complete declared coverage of the configured analysis period is unknown or incomplete for one or more chats."
+      ],
+      "details": {}
+    },
+    "j1": {
+      "metric_id": "j1",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j10": {
+      "metric_id": "j10",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j2": {
+      "metric_id": "j2",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j3": {
+      "metric_id": "j3",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j4": {
+      "metric_id": "j4",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j5": {
+      "metric_id": "j5",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j6": {
+      "metric_id": "j6",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j7": {
+      "metric_id": "j7",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j8": {
+      "metric_id": "j8",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    },
+    "j9": {
+      "metric_id": "j9",
+      "value": null,
+      "units": "unknown",
+      "status": "deferred",
+      "method_version": "registry-1.0",
+      "scope": {
+        "level": 4
+      },
+      "numerator": null,
+      "denominator": null,
+      "evidence": [],
+      "coverage": null,
+      "warnings": [
+        "This metric belongs to a deferred analytics level."
+      ],
+      "details": {}
+    }
+  }
+}

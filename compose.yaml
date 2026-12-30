@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: telegram_wrapped
+      POSTGRES_USER: tw_admin
+      POSTGRES_PASSWORD: ${TW_POSTGRES_ADMIN_PASSWORD:?Set TW_POSTGRES_ADMIN_PASSWORD}
+      TW_POSTGRES_MIGRATION_PASSWORD: ${TW_POSTGRES_MIGRATION_PASSWORD:?Set TW_POSTGRES_MIGRATION_PASSWORD}
+      TW_POSTGRES_APP_PASSWORD: ${TW_POSTGRES_APP_PASSWORD:?Set TW_POSTGRES_APP_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tw_admin -d telegram_wrapped"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: telegram-wrapped-app:local
+    command: ["python", "-m", "telegram_wrapped.core.postgres"]
+    environment:
+      TW_MIGRATION_DATABASE_URL: postgresql://tw_migrator:${TW_POSTGRES_MIGRATION_PASSWORD:?Set TW_POSTGRES_MIGRATION_PASSWORD}@postgres:5432/telegram_wrapped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [private]
+    restart: "no"
+  backend:
+    image: telegram-wrapped-app:local
+    build: .
+    user: "0:0"
+    entrypoint: ["/bin/sh", "/usr/local/bin/backend-entrypoint.sh"]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
+    security_opt: ["no-new-privileges:true"]
+    dns: [127.0.0.1]
+    command: ["python", "-m", "telegram_wrapped.local_ui", "--port", "8765", "--no-browser"]
+    environment: &app-env
+      TW_DATABASE_URL: postgresql://tw_app:${TW_POSTGRES_APP_PASSWORD:?Set TW_POSTGRES_APP_PASSWORD}@postgres:5432/telegram_wrapped
+      TW_IMPORT_ROOT: /imports
+      TW_DATA_DIR: /var/lib/telegram-wrapped
+      TW_OUTPUT_DIR: /output
+      TW_BIND_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${TW_HOST_PORT:-8765}:8765"
+    volumes: &app-volumes
+      - type: bind
+        source: ${TW_IMPORT_DIR:?Set TW_IMPORT_DIR to an existing directory}
+        target: /imports
+        read_only: true
+        bind:
+          create_host_path: false
+      - app_data:/var/lib/telegram-wrapped
+      - output_data:/output
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [private, ingress]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  worker:
+    image: telegram-wrapped-app:local
+    command: ["python", "-m", "telegram_wrapped.core.worker"]
+    environment: *app-env
+    volumes: *app-volumes
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [private]
+    restart: unless-stopped
+networks:
+  private:
+    internal: true
+  ingress:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+volumes:
+  postgres_data:
+  app_data:
+  output_data:

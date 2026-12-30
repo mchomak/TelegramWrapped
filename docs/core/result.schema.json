@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telegram Wrapped portable result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    },
+    "metrics": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-j][0-9]+$": {
+          "$ref": "#/$defs/metric"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "required": [
+        "metric_id",
+        "value",
+        "status"
+      ],
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "pattern": "^[a-j][0-9]+$"
+        },
+        "status": {
+          "enum": [
+            "computed",
+            "partial",
+            "unavailable",
+            "not_applicable",
+            "deferred",
+            "error",
+            "unknown"
+          ]
+        },
+        "value": {},
+        "units": {
+          "type": "string"
+        },
+        "method_version": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object"
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

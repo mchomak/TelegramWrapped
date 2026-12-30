@@ -1,0 +1,6 @@
+﻿# Semantic analysis is exposed to the host only on loopback.
+services:
+  postgres:
+    networks: [private, ingress]
+    ports:
+      - "127.0.0.1:${TW_SEMANTIC_PG_PORT:-55432}:5432"

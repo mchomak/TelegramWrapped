@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+# Environment is read by psql, not embedded into a command line or log.
+psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --set=ON_ERROR_STOP=1 <<'SQL'
+\getenv migration_password TW_POSTGRES_MIGRATION_PASSWORD
+\getenv app_password TW_POSTGRES_APP_PASSWORD
+CREATE ROLE tw_migrator LOGIN PASSWORD :'migration_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+CREATE ROLE tw_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+REVOKE ALL ON DATABASE telegram_wrapped FROM PUBLIC;
+GRANT CONNECT ON DATABASE telegram_wrapped TO tw_migrator, tw_app;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+ALTER SCHEMA public OWNER TO tw_migrator;
+GRANT USAGE ON SCHEMA public TO tw_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE tw_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tw_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE tw_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO tw_app;
+SQL

@@ -1,0 +1,17 @@
+﻿CREATE TABLE IF NOT EXISTS source_versions (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, account_namespace TEXT NOT NULL, chat_id TEXT NOT NULL, fingerprint TEXT NOT NULL, source JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(account_namespace, chat_id, fingerprint));
+CREATE TABLE IF NOT EXISTS messages (source_id BIGINT NOT NULL REFERENCES source_versions(id), message_id TEXT NOT NULL, actor_id TEXT, timestamp TIMESTAMPTZ, reply_to TEXT, payload JSONB NOT NULL, PRIMARY KEY(source_id,message_id));
+CREATE INDEX IF NOT EXISTS messages_actor ON messages(source_id,actor_id);
+CREATE INDEX IF NOT EXISTS messages_date ON messages(source_id,timestamp);
+CREATE TABLE IF NOT EXISTS reactions (source_id BIGINT NOT NULL, message_id TEXT NOT NULL, position INTEGER NOT NULL, emoji TEXT NOT NULL, snapshot_count INTEGER CHECK(snapshot_count >= 0), actor_id TEXT, occurred_at TIMESTAMPTZ, payload JSONB NOT NULL, PRIMARY KEY(source_id,message_id,position), FOREIGN KEY(source_id,message_id) REFERENCES messages(source_id,message_id));
+CREATE TABLE IF NOT EXISTS media (source_id BIGINT NOT NULL, message_id TEXT NOT NULL, media_type TEXT, media_path TEXT, payload JSONB NOT NULL, PRIMARY KEY(source_id,message_id), FOREIGN KEY(source_id,message_id) REFERENCES messages(source_id,message_id));
+CREATE TABLE IF NOT EXISTS asr (source_id BIGINT NOT NULL, message_id TEXT NOT NULL, status TEXT, payload JSONB NOT NULL, PRIMARY KEY(source_id,message_id), FOREIGN KEY(source_id,message_id) REFERENCES messages(source_id,message_id));
+CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, payload JSONB NOT NULL, phase TEXT NOT NULL, progress DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 1), run_id TEXT, worker_id TEXT, lease_token TEXT, lease_until TIMESTAMPTZ, error_code TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS jobs_active_fingerprint ON jobs(fingerprint) WHERE phase IN ('queued','running','importing','analyzing','saving');
+CREATE INDEX IF NOT EXISTS jobs_phase ON jobs(phase,created_at);
+CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, job_id TEXT NOT NULL UNIQUE REFERENCES jobs(id), source_id BIGINT NOT NULL REFERENCES source_versions(id), fingerprint TEXT NOT NULL, status TEXT NOT NULL, chat_id TEXT, title TEXT, period_start TIMESTAMPTZ, period_end TIMESTAMPTZ, payload JSONB NOT NULL, features JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS runs_history ON runs(created_at DESC);
+CREATE INDEX IF NOT EXISTS runs_fingerprint ON runs(fingerprint,created_at DESC);
+CREATE INDEX IF NOT EXISTS runs_chat ON runs(chat_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS metric_results (run_id TEXT NOT NULL REFERENCES runs(id), metric_id TEXT NOT NULL, scope JSONB NOT NULL DEFAULT '{}'::jsonb, status TEXT, payload JSONB NOT NULL, PRIMARY KEY(run_id,metric_id,scope));
+CREATE INDEX IF NOT EXISTS metric_evidence ON metric_results USING gin ((payload->'evidence'));
+CREATE TABLE IF NOT EXISTS comparisons (id TEXT PRIMARY KEY, snapshot JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
