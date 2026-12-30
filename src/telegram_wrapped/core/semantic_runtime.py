@@ -2,6 +2,7 @@
 import hashlib
 import ctypes
 import json
+import os
 import socket
 import subprocess
 import time
@@ -54,9 +55,10 @@ class _Job:
 
 
 def load_profiles():
-    if not REGISTRY.exists():
+    registry = Path(os.environ['TW_SEMANTIC_PROFILES']) if os.environ.get('TW_SEMANTIC_PROFILES') else REGISTRY
+    if not registry.exists():
         return {'default': '', 'overrides': {}, 'models': {}}
-    with REGISTRY.open(encoding='utf-8') as handle:
+    with registry.open(encoding='utf-8') as handle:
         profiles = json.load(handle)
     if not isinstance(profiles, dict) or not isinstance(profiles.get('models'), dict):
         raise ValueError('invalid semantic profile registry')

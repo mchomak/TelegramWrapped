@@ -73,7 +73,7 @@ networks:
 После проверки PostgreSQL и по отдельному разрешению владельца удалён только прежний аналитический `data_local/core.sqlite3`; его точные служебные файлы отсутствовали. Выгрузки, ASR, черновики и другие результаты не удалялись. Для действующего локального проекта используется порт 8766 и приватные игнорируемые Git файлы конфигурации:
 
 ```powershell
-docker compose --env-file data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f data_local/docker-runtime/local04-networks.yaml ps
+docker compose --env-file private_transfer/data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f private_transfer/data_local/docker-runtime/local04-networks.yaml ps
 ```
 
 Панель: `http://127.0.0.1:8766`. Не публикуйте эти конфигурационные файлы: они содержат локальные параметры и пароли.
@@ -82,14 +82,14 @@ docker compose --env-file data_local/docker-runtime/local04.env -p telegramwrapp
 Для обновления образа действующего проекта без удаления томов:
 
 ```powershell
-docker compose --env-file data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f data_local/docker-runtime/local04-networks.yaml build
-docker compose --env-file data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f data_local/docker-runtime/local04-networks.yaml up -d --wait
+docker compose --env-file private_transfer/data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f private_transfer/data_local/docker-runtime/local04-networks.yaml build
+docker compose --env-file private_transfer/data_local/docker-runtime/local04.env -p telegramwrapped-local04 -f compose.yaml -f private_transfer/data_local/docker-runtime/local04-networks.yaml up -d --wait
 ```
 
 После перезагрузки Windows доступность панели зависит от запуска Docker Desktop и его настроек автозапуска; автоматический запуск после перезагрузки не проверен. Когда Docker Desktop готов, из корня проекта используйте существующие локальные конфигурации:
 
 ```powershell
-$compose = @('--env-file', 'data_local/docker-runtime/local04.env', '-p', 'telegramwrapped-local04', '-f', 'compose.yaml', '-f', 'data_local/docker-runtime/local04-networks.yaml')
+$compose = @('--env-file', 'private_transfer/data_local/docker-runtime/local04.env', '-p', 'telegramwrapped-local04', '-f', 'compose.yaml', '-f', 'private_transfer/data_local/docker-runtime/local04-networks.yaml')
 docker compose @compose build
 docker compose @compose up -d --wait
 docker compose @compose ps

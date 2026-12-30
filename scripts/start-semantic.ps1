@@ -1,7 +1,7 @@
 param(
-    [string]$ComposeEnvFile = 'data_local/docker-runtime/local04.env',
+    [string]$ComposeEnvFile = 'private_transfer/data_local/docker-runtime/local04.env',
     [string]$ComposeProject = 'telegramwrapped-local04',
-    [string]$ComposeOverride = 'data_local/docker-runtime/local04-networks.yaml',
+    [string]$ComposeOverride = 'private_transfer/data_local/docker-runtime/local04-networks.yaml',
     [switch]$PrepareInfrastructure
 )
 $ErrorActionPreference = 'Stop'
@@ -32,5 +32,8 @@ if (-not $env:TW_DATABASE_URL) {
     $resolved = $null; $config = $null; $appUrl = $null; $uri = $null
 }
 $env:PYTHONPATH = Join-Path (Get-Location) 'src'
+if (-not $env:TW_SEMANTIC_PROFILES) {
+    $env:TW_SEMANTIC_PROFILES = Join-Path (Get-Location) 'private_transfer/models/semantic/profiles.json'
+}
 & .\.venv\Scripts\python.exe -m telegram_wrapped.core.semantic_jobs
 exit $LASTEXITCODE

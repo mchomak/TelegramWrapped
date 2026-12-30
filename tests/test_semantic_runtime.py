@@ -6,6 +6,15 @@ from telegram_wrapped.core.semantic_runtime import Runtime, load_profiles
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_registry_can_be_selected_from_environment(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            registry = Path(folder) / 'profiles.json'
+            registry.write_text(json.dumps({'default': 'synthetic', 'models': {}}), encoding='utf-8')
+            with patch.dict('os.environ', {'TW_SEMANTIC_PROFILES': str(registry)}):
+                self.assertEqual(load_profiles()['default'], 'synthetic')
+
     def test_missing_registry_is_not_ready(self):
         with patch('telegram_wrapped.core.semantic_runtime.REGISTRY') as registry:
             registry.exists.return_value = False
