@@ -259,8 +259,6 @@ def compute_lexical(context: AnalysisContext, options: LexicalOptions | None = N
 
     results: dict[str, MetricResult] = {}
     f1 = _rank(counts, forms, options.min_count, options.top_n)
-    results["f1"] = _mode_result(context, "f1", f1, mode, options, status=MetricStatus.PARTIAL,
-                                  warnings=("surface-normalized forms; Russian lemmatization is not bundled",), denominator=word_total)
     by_actor = defaultdict(Counter)
     actor_words = Counter()
     actor_forms = defaultdict(lambda: defaultdict(Counter))
@@ -277,6 +275,9 @@ def compute_lexical(context: AnalysisContext, options: LexicalOptions | None = N
     f2 = {actor: [{**row, "per_1000_words": row["count"] * 1000 / actor_words[actor] if actor_words[actor] else None,
                    "examples": actor_examples[actor][row["term"]]} for row in _rank(by_actor[actor], actor_forms[actor], options.min_count, options.top_n)]
           for actor in sorted(by_actor)}
+    results["f1"] = _mode_result(context, "f1", f1, mode, options, status=MetricStatus.PARTIAL,
+                                  warnings=("surface-normalized forms; Russian lemmatization is not bundled",),
+                                  denominator=word_total, details={"by_actor": f2})
     results["f2"] = _mode_result(context, "f2", f2, mode, options, status=MetricStatus.PARTIAL,
                                   warnings=("surface-normalized forms, not lemmatized",))
 
@@ -317,13 +318,24 @@ def compute_lexical(context: AnalysisContext, options: LexicalOptions | None = N
                                   details={"by_channel": {channel: {n: {phrase: counts[n][phrase] for phrase in top_ngram_terms[n] if counts[n][phrase]}
                                                                       for n in range(2, 6)}
                                                           for channel, counts in ngram_counts_by_channel.items()}})
-    unique_written = {t.normalized for _, _, ts in _text_records(context, "written", options.normalize_yo) for t in ts}
-    unique_spoken = {t.normalized for _, _, ts in _text_records(context, "spoken", options.normalize_yo) for t in ts}
-    results["f7"] = _mode_result(context, "f7", {"written": {"unique_normalized_forms": len(unique_written)},
-                                                  "spoken": {"unique_normalized_forms": len(unique_spoken)},
-                                                  "combined": {"unique_normalized_forms": len({t.normalized for t in all_tokens})},
-                                                  "unique_lemmas": None}, mode, options,
-                                  status=MetricStatus.PARTIAL, warnings=("unique lemmas unavailable without a morphology resource",))
+    unique_by_channel = {}
+    unique_by_actor = defaultdict(lambda: {"written": set(), "spoken": set()})
+    for channel in ("written", "spoken"):
+        unique_by_channel[channel] = set()
+        for message, _, tokens in _text_records(context, channel, options.normalize_yo):
+            terms = {token.normalized for token in tokens}
+            unique_by_channel[channel].update(terms)
+            unique_by_actor[message.actor_id or "unknown"][channel].update(terms)
+    def unique_counts(channels):
+        return {
+            "written": {"unique_normalized_forms": len(channels["written"])},
+            "spoken": {"unique_normalized_forms": len(channels["spoken"])},
+            "combined": {"unique_normalized_forms": len(channels["written"] | channels["spoken"])},
+        }
+    results["f7"] = _mode_result(context, "f7", {
+        **unique_counts(unique_by_channel), "unique_lemmas": None,
+        "by_actor": {actor: unique_counts(channels) for actor, channels in sorted(unique_by_actor.items())},
+    }, mode, options, status=MetricStatus.PARTIAL, warnings=("unique lemmas unavailable without a morphology resource",))
     longest = max(all_tokens, key=lambda token: len(re.sub(r"[^\p{L}]", "", token.surface)) if False else sum(ch.isalpha() for ch in token.surface), default=None)
     results["f9"] = _mode_result(context, "f9", None if longest is None else {"token": longest.surface, "letter_count": sum(ch.isalpha() for ch in longest.surface),
                                                                                 "message_key": next((m.key for m, _, ts in tokens_by_record if longest in ts), None)}, mode, options,
@@ -489,7 +501,7 @@ def compute_lexical(context: AnalysisContext, options: LexicalOptions | None = N
     results.update(_profanity_metrics(context, profanity_rows, tokens_by_record, options, mode))
     laughter_rows = _laughter_metrics(tokens_by_record, options, mode, context)
     results.update(laughter_rows)
-    results.update(_phrase_marker_metrics(tokens_by_record, options, mode, context))
+    results.update(_phrase_marker_metrics(phrase_records, options, mode, context))
     results["g15"] = _expressive(context, mode, options)
     # IDs explicitly deferred by project definitions.
     for metric_id in ("f4", "f6"):
@@ -566,12 +578,14 @@ def _laughter_metrics(records, options, mode, context):
                 else: marker = "\u0433\u044b\u0433\u044b"
                 rows.append((message, token, marker, channel))
     by_actor = Counter(); by_date = Counter(); forms = Counter(); channel_counts = Counter()
+    forms_by_actor = defaultdict(Counter)
     zone = __import__("zoneinfo").ZoneInfo(context.config.timezone)
     for message, token, marker, channel in rows:
         by_actor[message.actor_id or "unknown"] += 1
         if message.timestamp is not None:
             by_date[message.timestamp.astimezone(zone).date()] += 1
         forms[marker] += 1
+        forms_by_actor[message.actor_id or "unknown"][marker] += 1
         channel_counts[channel] += 1
     groups = {"total_groups": len(rows), "by_channel": dict(channel_counts), "by_actor": dict(by_actor)}
     max_row = max((row for row in rows if row[3] == "written"), key=lambda row: len(row[1].surface), default=None)
@@ -581,7 +595,7 @@ def _laughter_metrics(records, options, mode, context):
         word_totals[message.actor_id or "unknown"] += len(tokens)
     return {
         "g6": _result(context, "g6", groups, "textual_marker_groups", status=MetricStatus.PARTIAL, warnings=("text markers are not evidence of actual laughter",), evidence=tuple(row[0].key for row in rows)),
-        "g7": _result(context, "g7", [{"marker": marker, "count": count} for marker, count in forms.most_common()], "groups", status=MetricStatus.PARTIAL, warnings=("dictionary/regex textual marker heuristic",)),
+        "g7": _result(context, "g7", [{"marker": marker, "count": count} for marker, count in forms.most_common()], "groups", status=MetricStatus.PARTIAL, warnings=("dictionary/regex textual marker heuristic",), details={"by_actor": {actor: [{"marker": marker, "count": count} for marker, count in counts.most_common()] for actor, counts in sorted(forms_by_actor.items())}}),
         "g8": _result(context, "g8", None if max_row is None else {"length": len(max_row[1].surface), "text": max_row[1].surface, "message_key": max_row[0].key}, "characters", status=MetricStatus.PARTIAL, warnings=("textual marker only",), evidence=(max_row[0].key,) if max_row else ()),
         "g9": _result(context, "g9", {
             actor: {"count": count,
@@ -597,19 +611,24 @@ def _phrase_marker_metrics(records, options, mode, context):
     result = {}
     for metric_id, termset in words.items():
         matchset = {_norm(term, options.normalize_yo) for term in termset}; rows = []
-        for message, _, tokens in records:
+        for message, channel, _, tokens in records:
             for token in tokens:
                 if token.normalized in matchset:
-                    rows.append((message, token))
-        result[metric_id] = _result(context, metric_id, {"total_groups": len(rows), "by_actor": dict(Counter(m.actor_id or "unknown" for m,_ in rows)), "by_channel": {mode: len(rows)}}, "groups", status=MetricStatus.PARTIAL,
-                                    warnings=("explicit dictionary match; idiomatic/context false positives are possible",), evidence=tuple(m.key for m,_ in rows))
+                    rows.append((message, channel))
+        result[metric_id] = _result(context, metric_id, {
+            "total_groups": len(rows), "by_actor": dict(Counter(m.actor_id or "unknown" for m, _ in rows)),
+            "by_channel": dict(Counter(channel for _, channel in rows)),
+        }, "groups", status=MetricStatus.PARTIAL,
+            warnings=("explicit dictionary match; idiomatic/context false positives are possible",),
+            evidence=tuple(m.key for m, _ in rows))
     channels = ("written", "spoken") if mode == "combined" else (mode,)
     morning_by_channel = Counter(); night_by_channel = Counter()
     morning_actors = Counter(); night_actors = Counter()
     morning_evidence = []; night_evidence = []; compliments=[]
-    for message, text, tokens in records:
+    compliment_terms = {_norm(term, options.normalize_yo) for term in options.compliment_terms}
+    for message, _, _, tokens in records:
         for token in tokens:
-            if token.normalized in {_norm(term) for term in options.compliment_terms}:
+            if token.normalized in compliment_terms:
                 compliments.append((message, token))
     for message in context.messages:
         for channel in channels:

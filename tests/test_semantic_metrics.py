@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 from datetime import datetime
 from telegram_wrapped.analytics.models import AnalysisConfig, Message, MessageKey
 from telegram_wrapped.core import semantic
@@ -46,19 +46,6 @@ class SemanticBoundaryTests(unittest.TestCase):
         self.assertEqual(len({row['id'] for row in rows}), 2)
         self.assertTrue(all(len(unit['prompt']) <= 1600 for unit in units))
 
-    def test_statuses_and_repetition_are_not_invented(self):
-        unit = semantic.prepare(self.messages, self.config, 'events', self.profile, len)[0]
-        a, b = unit['message_ids']
-        items = [
-            {'metric_id': 'i5', 'label': 'музей', 'evidence': [a], 'status': 'proposed'},
-            {'metric_id': 'i20', 'label': 'музей', 'evidence': [a], 'status': 'unknown'},
-            {'metric_id': 'i21', 'label': 'музей', 'evidence': [a], 'status': 'confirmed'},
-            {'metric_id': 'i21', 'label': 'прогулки', 'evidence': [a, b], 'status': 'confirmed'},
-        ]
-        results = semantic.aggregate(self.messages, self.config, [(unit, semantic.validate(unit, {'items': items}))], {'events': 1})
-        self.assertIsNone(results['i5']['value'])
-        self.assertIsNone(results['i20']['value'])
-        self.assertFalse(results['i21']['details']['items'])
     def test_local_refs_are_short_and_quote_provenance_follows_source(self):
         m = Message(MessageKey('a', 'c', 7), actor_id='sender', timestamp=datetime.fromisoformat('2026-01-01T12:00:00+03:00'), timestamp_precision='second', written_text='написано', spoken_text='услышано', asr_status='completed')
         unit = semantic.prepare([m], self.config, 'themes', self.profile, len)[0]
@@ -135,38 +122,8 @@ class SemanticBoundaryTests(unittest.TestCase):
         self.assertEqual(unit['messages'][1]['reply_to'], '1')
         self.assertEqual(unit['messages'][1]['reply_context']['excerpt'], 'первый')
 
-    def test_plan_status_history_is_ordered_and_not_merged_by_label_alone(self):
-        messages = self.messages + [message(3, 'перенесли', '2026-03-01T12:00:00+03:00')]
-        unit = semantic.prepare(messages, self.config, 'events', self.profile, len)[0]
-        a, b, c = unit['message_ids']
-        data = {'items': [
-            {'metric_id': 'i19', 'label': 'музей', 'evidence': [a], 'status': 'proposed'},
-            {'metric_id': 'i19', 'label': 'музей', 'evidence': [a, b], 'status': 'cancelled'},
-            {'metric_id': 'i19', 'label': 'музей', 'evidence': [b, c], 'status': 'confirmed', 'event_date': '2026-03-01'},
-        ]}
-        results = semantic.aggregate(messages, self.config, [(unit, semantic.validate(unit, data))], {'events': 1})
-        plans = results['i19']['details']['items']
-        self.assertEqual(len(plans), 1)
-        self.assertEqual([p['status'] for p in plans[0]['history']], ['proposed', 'cancelled', 'confirmed'])
-        self.assertEqual(plans[0]['status'], 'confirmed')
 
-    def test_conflicting_statuses_at_same_time_remain_unknown(self):
-        unit = semantic.prepare(self.messages, self.config, 'events', self.profile, len)[0]
-        key = unit['message_ids'][0]
-        items = [{'metric_id': 'i19', 'label': 'встреча', 'evidence': [key], 'status': status}
-                 for status in ('confirmed', 'cancelled')]
-        results = semantic.aggregate(self.messages, self.config, [(unit, semantic.validate(unit, {'items': items}))], {'events': 1})
-        self.assertEqual(results['i19']['details']['items'][0]['status'], 'unknown')
-        self.assertFalse(results['i20']['details']['items'])
 
-    def test_event_overlaps_merge_transitively_independent_of_order(self):
-        messages = self.messages + [message(3, 'затем', '2026-03-01T12:00:00+03:00')]
-        unit = semantic.prepare(messages, self.config, 'events', self.profile, len)[0]
-        a, b, c = unit['message_ids']
-        items = [{'metric_id': 'i17', 'label': 'встреча', 'evidence': refs, 'status': 'discussed'}
-                 for refs in ([a], [c], [a, b, c])]
-        results = semantic.aggregate(messages, self.config, [(unit, semantic.validate(unit, {'items': items}))], {'events': 1})
-        self.assertEqual(results['i17']['value'], 1)
 
     def test_all_twenty_ids_accept_grounded_candidates(self):
         messages = [message(1, 'пойдём в музей; мы вместе сходили в музей'), message(2, 'мы вместе сходили в музей снова', '2026-02-01T12:00:00+03:00')]
@@ -183,7 +140,7 @@ class SemanticBoundaryTests(unittest.TestCase):
                 items.append(item)
             completed.append((unit, semantic.validate(unit, {'items': items})))
         results = semantic.aggregate(messages, self.config, completed, {'themes': 1, 'events': 1})
-        self.assertEqual(len(results), 20)
+        self.assertEqual(len(results), 12)
         for mid, result in results.items():
             with self.subTest(metric=mid):
                 self.assertEqual(result['status'], 'partial')
@@ -194,11 +151,11 @@ class SemanticBoundaryTests(unittest.TestCase):
         messages = [message(1, 'чай с луной'), message(2, 'опять чай с луной', '2026-02-01T12:00:00+03:00')]
         unit = semantic.prepare(messages, self.config, 'themes', self.profile, len)[0]
         items = [{'metric_id': mid, 'label': label, 'evidence': unit['message_ids']}
-                 for mid in ('f6', 'i22') for label in ('чай с луной', 'выдуманная фраза')]
+                 for mid in ('f6',) for label in ('чай с луной', 'выдуманная фраза')]
         results = semantic.aggregate(messages, self.config, [(unit, semantic.validate(unit, {'items': items}))], {'themes': 1})
-        for mid in ('f6', 'i22'):
+        for mid in ('f6',):
             self.assertEqual([x['label'] for x in results[mid]['details']['items']], ['чай с луной'])
-        self.assertEqual(results['i22']['details']['items'][0]['first_observed']['message_id'], 1)
+        self.assertEqual(results['f6']['details']['items'][0]['first_observed']['message_id'], 1)
 
     def test_rare_topic_candidate_uses_relative_evidence_counts(self):
         unit = semantic.prepare(self.messages, self.config, 'themes', self.profile, len)[0]
@@ -209,20 +166,6 @@ class SemanticBoundaryTests(unittest.TestCase):
         self.assertEqual(results['i14']['details']['items'][0]['topic'], 'travel')
         self.assertEqual(results['i14']['details']['items'][0]['message_count'], 1)
 
-    def test_meeting_and_trip_counts_and_single_confirmation_guard(self):
-        unit = semantic.prepare(self.messages, self.config, 'events', self.profile, len)[0]
-        a, b = unit['message_ids']
-        items = [{'metric_id': 'i17', 'label': 'музей', 'evidence': [a], 'status': 'cancelled'},
-                 {'metric_id': 'i17', 'label': 'парк', 'evidence': [b], 'status': 'confirmed'},
-                 {'metric_id': 'i18', 'label': 'поездка', 'evidence': [a, b], 'status': 'discussed'},
-                 {'metric_id': 'i20', 'label': 'план', 'evidence': [a], 'status': 'confirmed'},
-                 {'metric_id': 'i5', 'label': 'поход', 'evidence': [a], 'status': 'confirmed'}]
-        results = semantic.aggregate(self.messages, self.config, [(unit, semantic.validate(unit, {'items': items}))], {'events': 1})
-        self.assertEqual(results['i17']['value'], 2)
-        self.assertEqual(results['i17']['details']['status_counts']['cancelled'], 1)
-        self.assertEqual(results['i18']['value'], 2)
-        self.assertFalse(results['i20']['details']['items'])
-        self.assertFalse(results['i5']['details']['items'])
 
 class CompactExtractionTests(unittest.TestCase):
     def test_compact_event_rejects_preperiod_dates(self):
@@ -250,54 +193,23 @@ class CompactExtractionTests(unittest.TestCase):
             data = semantic.validate(unit, {'items': [{'k': 'event', 'l': 'музей', 's': 'confirmed', 'e': ['1']}]})
             self.assertFalse(semantic.aggregate(messages, config, [(unit, data)], {'events': 1})['i4']['details']['items'])
 
-    def test_compact_plan_rejects_other_subject_and_reverse_chronology(self):
-        for texts in [('Давай сходим в музей', 'Мы вместе сходили в магазин'),
-                      ('Мы вместе сходили в музей', 'Давай сходим в музей')]:
-            messages = [message(i, text, f'2026-01-0{i}T12:00:00+03:00') for i, text in enumerate(texts, 1)]
-            unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
-            data = semantic.validate(unit, {'items': [{'k': 'plan', 'l': 'музей', 's': 'confirmed', 'e': ['1', '2']}]})
-            self.assertFalse(semantic.aggregate(messages, AnalysisConfig(), [(unit, data)], {'events': 1})['i20']['details']['items'])
 
-    def test_compact_plan_completion_requires_same_affirmative_clause(self):
-        cases = [('Музей закрыт, мы сходили в магазин', False),
-                 ('Музей закрыт; мы вместе сходили в магазин', False),
-                 ('Музей закрыт, но мы вместе сходили в музей', True),
-                 ('Музей закрыт мы сходили в музей', False),
-                 ('Мы вместе сходили в музей', True),
-                 ('Мы вместе не сходили в музей', False)]
-        for completion, expected in cases:
-            messages = [message(1, 'Давай сходим в музей', '2026-01-01T12:00:00+03:00'),
-                        message(2, completion, '2026-01-02T12:00:00+03:00')]
-            unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
-            data = semantic.validate(unit, {'items': [{'k': 'plan', 'l': 'музей', 's': 'confirmed', 'e': ['1', '2']}]})
-            items = semantic.aggregate(messages, AnalysisConfig(), [(unit, data)], {'events': 1})['i20']['details']['items']
-            self.assertEqual(bool(items), expected, completion)
 
-    def test_completion_requires_actual_source_not_two_proposals(self):
-        messages = [message(1, 'Давай вместе сходим в музей'), message(2, 'Да, пойдём'),
-                    message(3, 'Мы вместе сходили в музей, было здорово', '2026-02-01T12:00:00+03:00')]
-        unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
-        facts = [{'metric_id': mid, 'label': 'музей', 'status': 'confirmed', 'evidence': refs}
-                 for mid in ('i5', 'i20') for refs in (['1', '2'], ['1', '3'])]
-        results = semantic.aggregate(messages, AnalysisConfig(), [(unit, semantic.validate(unit, {'items': facts}))], {'events': 1})
-        for mid in ('i5', 'i20'):
-            self.assertEqual(len(results[mid]['details']['items']), 1)
-            self.assertEqual(results[mid]['details']['items'][0]['evidence'][-1]['message_id'], 3)
 
     def test_past_memory_and_negated_completion_are_not_events(self):
         messages = [message(1, 'В прошлом году мы вместе сходили в музей'), message(2, 'Мы вместе не сходили в музей')]
         unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
-        facts = [{'metric_id': mid, 'label': 'музей', 'status': 'confirmed', 'evidence': ['1', '2']} for mid in ('i4', 'i5', 'i20')]
+        facts = [{'metric_id': mid, 'label': 'музей', 'status': 'confirmed', 'evidence': ['1', '2']} for mid in ('i4',)]
         results = semantic.aggregate(messages, AnalysisConfig(), [(unit, semantic.validate(unit, {'items': facts}))], {'events': 1})
-        for mid in ('i4', 'i5', 'i20'):
+        for mid in ('i4',):
             self.assertFalse(results[mid]['details']['items'])
 
     def test_conditional_and_old_year_are_not_completion(self):
         messages = [message(1, 'Если бы мы вместе сходили в музей'), message(2, 'Мы вместе сходили в музей в 2023 году')]
         unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
-        facts = [{'metric_id': mid, 'label': 'музей', 'status': 'confirmed', 'evidence': ['1', '2']} for mid in ('i4', 'i5', 'i20', 'i21')]
+        facts = [{'metric_id': mid, 'label': 'музей', 'status': 'confirmed', 'evidence': ['1', '2']} for mid in ('i4',)]
         results = semantic.aggregate(messages, AnalysisConfig(), [(unit, semantic.validate(unit, {'items': facts}))], {'events': 1})
-        for mid in ('i4', 'i5', 'i20', 'i21'):
+        for mid in ('i4',):
             self.assertFalse(results[mid]['details']['items'])
 
     def test_quotes_prefer_different_dates_and_titles_are_single(self):
@@ -315,9 +227,9 @@ class CompactExtractionTests(unittest.TestCase):
         messages = [message(1, 'чай с луной')] + [message(i, 'другое') for i in range(2, 10)] + [message(10, 'снова чай с луной', '2026-02-01T12:00:00+03:00')]
         units = semantic.prepare(messages, AnalysisConfig(), 'themes', {'context': 4096, 'max_tokens': 512}, len)
         first = units[0]
-        facts = [{'t': 'meme', 'l': 'чай с луной', 'e': ['1']}, {'t': 'food', 'l': 'чай', 'e': ['1']}]
+        facts = [{'t': 'expression', 'l': 'чай с луной', 'e': ['1']}, {'t': 'food', 'l': 'чай', 'e': ['1']}]
         result = semantic.aggregate(messages, AnalysisConfig(), [(first, semantic.validate(first, {'items': facts}))], {'themes': len(units)})
-        meme = result['i22']['details']['items'][0]
+        meme = result['f6']['details']['items'][0]
         self.assertEqual([meme['first_observed']['message_id'], meme['repeat_evidence'][0]['message_id']], [1, 10])
         self.assertEqual(result['i25']['details']['items'][0]['label'], 'Истории: чай')
 
@@ -375,6 +287,15 @@ class CompactExtractionTests(unittest.TestCase):
         self.assertEqual(key(base), key({**base, 'runtime': 'D:/two/server.exe'}))
         self.assertNotEqual(key(base), key({**base, 'runtime_sha256': 'different'}))
 
+    def test_removed_metrics_are_excluded_from_extraction_schema(self):
+        removed = {"i5", "i6", "i17", "i18", "i19", "i20", "i21", "i22"}
+        self.assertTrue(removed.isdisjoint(set().union(*map(set, semantic.STAGE_IDS.values()))))
+        self.assertTrue(removed.isdisjoint(semantic.THEME_KINDS.values()))
+        self.assertTrue(removed.isdisjoint(semantic.EVENT_KINDS.values()))
+        unit = semantic.prepare([message(1, "Тест")], AnalysisConfig(), "events", {"context": 4096, "max_tokens": 512}, len)[0]
+        kinds = unit["schema"]["properties"]["items"]["items"]["properties"]["k"]["enum"]
+        self.assertEqual(set(kinds), {"event", "none"})
+
     def test_compact_theme_requires_topic_and_builds_quotes_from_source(self):
         messages = [message(1, 'Спасибо, что помог!')]
         unit = semantic.prepare(messages, AnalysisConfig(), 'themes', {'context': 4096, 'max_tokens': 512}, len)[0]
@@ -391,9 +312,9 @@ class CompactExtractionTests(unittest.TestCase):
         messages = [message(1, 'Давай встретимся.'), message(2, 'Встречу отменяем.')]
         unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
         with self.assertRaises(ValueError):
-            semantic.validate(unit, {'items': [{'k': 'meeting', 'l': 'встреча', 's': 'cancelled', 'e': ['1']}]})
-        data = semantic.validate(unit, {'items': [{'k': 'meeting', 'l': 'встреча', 's': 'cancelled', 'e': ['1', '2']}]})
-        self.assertEqual(data['items'][0]['metric_id'], 'i17')
+            semantic.validate(unit, {'items': [{'k': 'event', 'l': 'встреча', 's': 'cancelled', 'e': ['1']}]})
+        data = semantic.validate(unit, {'items': [{'k': 'event', 'l': 'встреча', 's': 'cancelled', 'e': ['1', '2']}]})
+        self.assertEqual(data['items'][0]['metric_id'], 'i4')
         self.assertEqual(data['items'][0]['status'], 'cancelled')
 
     def test_compact_meeting_rejects_conflicting_confirmation(self):
@@ -403,12 +324,12 @@ class CompactExtractionTests(unittest.TestCase):
         unit = semantic.prepare(messages, AnalysisConfig(), 'events', {'context': 4096, 'max_tokens': 512}, len)[0]
         for status, refs in [('confirmed', ['3', '4'])]:
             with self.assertRaises(ValueError):
-                semantic.validate(unit, {'items': [{'k': 'meeting', 'l': 'встреча', 's': status, 'e': refs}]})
+                semantic.validate(unit, {'items': [{'k': 'event', 'l': 'встреча', 's': status, 'e': refs}]})
 
     def test_cancellation_negation_and_invalid_none_are_rejected(self):
         unit = semantic.prepare([message(1, 'Встречу не отменяем.')], AnalysisConfig(), 'events',
                                 {'context': 4096, 'max_tokens': 512}, len)[0]
-        for item in [{'k': 'meeting', 'l': 'встреча', 's': 'cancelled', 'e': ['1']},
+        for item in [{'k': 'event', 'l': 'встреча', 's': 'cancelled', 'e': ['1']},
                      {'k': 'none', 'l': '', 's': 'confirmed', 'e': ['1']}]:
             with self.assertRaises(ValueError):
                 semantic.validate(unit, {'items': [item]})
@@ -420,10 +341,10 @@ class CompactExtractionTests(unittest.TestCase):
             unit = semantic.prepare(messages, AnalysisConfig(), stage, {'context': 4096, 'max_tokens': 512}, len)[0]
             refs = unit['message_ids']
             if stage == 'themes':
-                kinds = ['work', 'travel', 'quote', 'expression', 'conversation', 'joke', 'absurd', 'support', 'meme', 'film']
+                kinds = ['work', 'travel', 'quote', 'expression', 'conversation', 'absurd', 'support', 'film']
                 facts = [{'t': kind, 'l': 'музей', 'e': refs} for kind in kinds]
             else:
-                kinds = ['event', 'adventure', 'meeting', 'trip', 'plan', 'activity']
+                kinds = ['event']
                 facts = [{'k': kind, 'l': 'музей', 's': 'confirmed', 'e': refs} for kind in kinds]
             # Each item can be returned in a separate bounded model response.
             self.assertTrue(all(f[next(k for k in ('t', 'k') if k in f)] in

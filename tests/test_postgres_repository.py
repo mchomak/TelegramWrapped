@@ -60,6 +60,7 @@ def test_completion_cache_and_history_are_immutable(repo):
     repo.complete(job['id'], 'worker-complete', source, run, {'counts': [1, 2]}, lease_token=claimed['lease_token'])
     assert repo.get_run(run['run_id']) == {**run, 'source_version_id': source, 'run_status': 'completed'}
     assert repo.get_features(run['run_id']) == {'counts':[1, 2]}
+    assert repo.run_titles([run['run_id'], 'missing']) == {run['run_id']: 'example'}
     assert repo.enqueue(fingerprint, {})['run_id'] == run['run_id']
     rerun = repo.enqueue(fingerprint, {}, force=True)
     assert rerun['phase'] == 'queued'
@@ -123,7 +124,7 @@ def test_versioned_migrations_and_indexed_evidence(repo):
     assert repo.get_message(source, 17) == msg
     assert repo.get_message(source, 18) is None
     with repo._connect() as db:
-        assert [r['version'] for r in db.execute('SELECT version FROM schema_migrations ORDER BY version').fetchall()] == ['001', '002', '003', '004']
+        assert [r['version'] for r in db.execute('SELECT version FROM schema_migrations ORDER BY version').fetchall()] == ['001', '002', '003', '004', '005']
         assert db.execute('SELECT snapshot FROM semantic_readiness WHERE id=true').fetchone()['snapshot'] == {'marker':'synthetic'}
         tables = db.execute("SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema() AND table_name LIKE 'semantic_%'").fetchall()
         assert {r['table_name'] for r in tables} == {'semantic_readiness', 'semantic_revisions', 'semantic_units', 'semantic_attachments'}

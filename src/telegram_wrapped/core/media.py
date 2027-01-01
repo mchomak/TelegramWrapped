@@ -1,5 +1,6 @@
 ﻿"""Conservative local media resolution; paths are never exposed over HTTP."""
 from __future__ import annotations
+from dataclasses import replace
 import hashlib
 import os
 import stat
@@ -43,3 +44,45 @@ def hash_media(root, relative_path):
     with path.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     return digest
+
+
+_RANKABLE_MEDIA = {
+    'sticker': {'.webp', '.webm', '.tgs', '.png', '.jpg', '.jpeg', '.gif'},
+    'animation': {'.gif', '.mp4', '.webm', '.mov'},
+    'gif': {'.gif', '.mp4', '.webm', '.mov'},
+}
+
+
+def original_media_hashes(messages, roots):
+    """Fingerprint available originals; thumbnails cannot identify the original."""
+    by_path = {}
+    hashes = {}
+    for message in messages:
+        allowed = _RANKABLE_MEDIA.get(message.message_type)
+        if not allowed or message.service or not isinstance(message.media_path, str):
+            continue
+        relative = message.media_path
+        if PureWindowsPath(relative).suffix.lower() not in allowed:
+            continue
+        for source in message.source_refs:
+            root = roots.get(source)
+            if root is None:
+                continue
+            key = (root, relative)
+            if key not in by_path:
+                try:
+                    by_path[key] = hash_media(root, relative)
+                except (ValueError, OSError):
+                    by_path[key] = None
+            if by_path[key] is not None:
+                hashes[str(message.key.message_id)] = by_path[key]
+                break
+    return hashes
+
+
+def with_original_media_hashes(messages, hashes):
+    return [
+        replace(message, metadata={**message.metadata, 'local_original_sha256': hashes[str(message.key.message_id)]})
+        if str(message.key.message_id) in hashes else message
+        for message in messages
+    ]

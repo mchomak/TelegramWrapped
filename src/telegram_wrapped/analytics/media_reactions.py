@@ -53,7 +53,10 @@ def _has_second_precision(value: str | None) -> bool:
 
 def _unknown(message: Message, key: str) -> str | None:
     value = message.metadata.get(key)
-    return str(value) if value not in (None, "") else None
+    raw = message.metadata.get("telegram_raw")
+    if value in (None, "") and isinstance(raw, dict):
+        value = raw.get(key)
+    return str(value) if type(value) in (str, int) and value != "" else None
 
 
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}\Z")
@@ -69,16 +72,13 @@ def _provided_sha256(message: Message) -> str | None:
     return None
 
 
-def _identity(message: Message, explicit: tuple[str, ...], fallback_path: bool = True) -> str | None:
+def _identity(message: Message, explicit: tuple[str, ...]) -> str | None:
     for key in explicit:
         value = _unknown(message, key)
         if value:
             return str(value)
-    if fallback_path:
-        digest = _provided_sha256(message)
-        if digest:
-            return f"sha256:{digest}"
-    return None
+    digest = message.metadata.get("local_original_sha256") or _provided_sha256(message)
+    return f"sha256:{digest.casefold()}" if isinstance(digest, str) and _SHA256.fullmatch(digest) else None
 
 
 def _text_emoji(text: str) -> tuple[str, ...]:
@@ -200,19 +200,56 @@ def _reaction_rows(context: AnalysisContext):
     return dict(counts_by_emoji), identified, unattributed, no_snapshot, known_snapshot_targets, incomplete
 
 
+def _rank_media_sends(messages, identity_fields):
+    def summarize(items, limit=None):
+        groups = defaultdict(list)
+        for message in items:
+            identity = _identity(message, identity_fields)
+            if identity:
+                groups[identity].append(message.key)
+        known = sum(map(len, groups.values()))
+        ranks = sorted(groups, key=lambda key: (-len(groups[key]), key))[:limit]
+        return {
+            "total": len(items),
+            "known_identity_sends": known,
+            "unknown_identity_sends": len(items) - known,
+            "top": [{"key": identity, "count": len(groups[identity])} for identity in ranks],
+        }, [groups[identity][0] for identity in ranks]
+
+    by_actor = defaultdict(list)
+    for message in messages:
+        by_actor[message.actor_id or "unknown"].append(message)
+    value, preview_keys = summarize(messages)
+    actor_values, actor_previews = {}, {}
+    for actor, items in sorted(by_actor.items()):
+        actor_values[actor], actor_previews[actor] = summarize(items, limit=10)
+    value["by_actor"] = actor_values
+    return value, {"preview_keys": preview_keys, "preview_keys_by_actor": actor_previews}
+
+
 def compute_media_reactions(context: AnalysisContext) -> dict[str, MetricResult]:
     messages = tuple(context.messages)
     dated = tuple(message for message in messages if message.timestamp is not None)
     results: dict[str, MetricResult] = {}
     snapshots, identified, unattributed, no_snapshot, snapshot_evidence, reaction_unknown = _reaction_rows(context)
     reaction_counts = dict(sorted(snapshots.items()))
-    reaction_top = sorted(reaction_counts.items(), key=lambda pair: (-pair[1], pair[0]))
-    results["e1"] = _result(context, "e1", {"top": [{"key": key, "count": count, "custom": key.startswith("custom:")} for key, count in reaction_top], "snapshot": True}, "reaction_snapshot_count", status=MetricStatus.PARTIAL if reaction_unknown else None, evidence=tuple(key for keys in snapshot_evidence.values() for key in keys), warnings=("Reactions are export-time snapshot tallies, not a complete event history.",))
-    results["e2"] = _result(context, "e2", {"snapshot_total": sum(reaction_counts.values()) if not reaction_unknown else None, "snapshot_known_total": sum(reaction_counts.values()), "confirmed_recent_events": len(identified), "by_actor_recent_events": dict(sorted(Counter(reaction.actor_id for reaction in identified).items())), "unattributed_snapshot_count": unattributed, "missing_snapshot_count_rows": no_snapshot}, "reactions", status=MetricStatus.PARTIAL if reaction_unknown else None, numerator=sum(reaction_counts.values()), denominator=None if reaction_unknown else len(reaction_counts), evidence=tuple(EvidenceRef(r.target_key, r.reaction_id) for r in identified), warnings=("Recent identified actors are details of snapshot tallies and are not added to snapshot_count.",))
-    actor_keys = sorted({reaction.actor_id for reaction in identified if reaction.actor_id is not None})
-    actor_reaction_counts: dict[str, Counter] = {actor: Counter() for actor in actor_keys}
+    custom_reactions = {reaction.emoji for reaction in context.reactions if reaction.is_custom}
+
+    def reaction_ranking(counts):
+        return [
+            {"key": key, "count": count, "custom": key in custom_reactions or key.startswith("custom:")}
+            for key, count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
+        ]
+
+    actor_reaction_counts: dict[str, Counter] = defaultdict(Counter)
     for reaction in identified:
         actor_reaction_counts[reaction.actor_id][reaction.emoji] += 1
+    actor_reaction_top = {
+        actor: reaction_ranking(counts)
+        for actor, counts in sorted(actor_reaction_counts.items())
+    }
+    results["e1"] = _result(context, "e1", {"top": reaction_ranking(reaction_counts), "snapshot": True, "by_actor": actor_reaction_top}, "reaction_snapshot_count", status=MetricStatus.PARTIAL if reaction_unknown else None, evidence=tuple(key for keys in snapshot_evidence.values() for key in keys), warnings=("Reactions are export-time snapshot tallies, not a complete event history.",))
+    results["e2"] = _result(context, "e2", {"snapshot_total": sum(reaction_counts.values()) if not reaction_unknown else None, "snapshot_known_total": sum(reaction_counts.values()), "confirmed_recent_events": len(identified), "by_actor_recent_events": dict(sorted(Counter(reaction.actor_id for reaction in identified).items())), "unattributed_snapshot_count": unattributed, "missing_snapshot_count_rows": no_snapshot}, "reactions", status=MetricStatus.PARTIAL if reaction_unknown else None, numerator=sum(reaction_counts.values()), denominator=None if reaction_unknown else len(reaction_counts), evidence=tuple(EvidenceRef(r.target_key, r.reaction_id) for r in identified), warnings=("Recent identified actors are details of snapshot tallies and are not added to snapshot_count.",))
     e3 = {}
     for actor, counts in actor_reaction_counts.items():
         maximum = max(counts.values())
@@ -233,33 +270,37 @@ def compute_media_reactions(context: AnalysisContext) -> dict[str, MetricResult]
     emoji_top = sorted(emoji_total.items(), key=lambda pair: (-pair[1], pair[0]))
     emoji_note = "Common emoji sequences are counted; unsupported Unicode emoji sequences may be missed or split."
     emoji_warning = (emoji_note,)
-    results["e6"] = _result(context, "e6", {"top": [{"emoji": emoji, "count": count} for emoji, count in emoji_top], "count": sum(emoji_total.values())}, "text_emoji_clusters", status=MetricStatus.PARTIAL, evidence=tuple(message.key for message in messages if emoji_by_message[message.key]), warnings=emoji_warning)
+    actor_emoji_top = {
+        actor: [{"emoji": emoji, "count": count}
+                for emoji, count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))]
+        for actor, counts in sorted(emoji_by_actor.items())
+    }
+    results["e6"] = _result(context, "e6", {"top": [{"emoji": emoji, "count": count} for emoji, count in emoji_top], "count": sum(emoji_total.values()), "by_actor": actor_emoji_top}, "text_emoji_clusters", status=MetricStatus.PARTIAL, evidence=tuple(message.key for message in messages if emoji_by_message[message.key]), warnings=emoji_warning)
     results["e7"] = _result(context, "e7", {"total": sum(emoji_total.values()), "by_actor": {actor: sum(counts.values()) for actor, counts in sorted(emoji_by_actor.items())}, "unknown_author_count": sum(len(emoji_by_message[message.key]) for message in messages if message.actor_id is None)}, "text_emoji_clusters", status=MetricStatus.PARTIAL, warnings=emoji_warning)
     results["e8"] = _result(context, "e8", {"unique_count": len(emoji_total), "unique": sorted(emoji_total), "by_actor": {actor: sorted(counts) for actor, counts in sorted(emoji_by_actor.items())}}, "unique_text_emoji_clusters", status=MetricStatus.PARTIAL, warnings=emoji_warning)
     max_emoji_count = max((len(clusters) for clusters in emoji_by_message.values()), default=None)
     max_emoji_messages = tuple(message for message in messages if max_emoji_count is not None and len(emoji_by_message[message.key]) == max_emoji_count and max_emoji_count > 0)
-    results["e9"] = _result(context, "e9", {"max_count": max_emoji_count if max_emoji_count and max_emoji_count > 0 else None, "message_keys": [message.key for message in max_emoji_messages], "meaning": "emoji count, not emotional state"}, "text_emoji_clusters", status=MetricStatus.PARTIAL, evidence=tuple(message.key for message in max_emoji_messages), warnings=emoji_warning)
+    zone = ZoneInfo(context.config.timezone)
+    emoji_winners = [
+        {"message_id": message.key.message_id, "actor_id": message.actor_id,
+         "timestamp": message.timestamp.astimezone(zone).isoformat() if message.timestamp else None}
+        for message in max_emoji_messages
+    ]
+    results["e9"] = _result(context, "e9", {"max_count": max_emoji_count if max_emoji_count and max_emoji_count > 0 else None, "message_keys": [message.key for message in max_emoji_messages], "winners": emoji_winners, "meaning": "emoji count, not emotional state"}, "text_emoji_clusters", status=MetricStatus.PARTIAL, evidence=tuple(message.key for message in max_emoji_messages), warnings=emoji_warning)
 
     stickers = tuple(message for message in messages if message.message_type == "sticker")
-    sticker_identities: Counter = Counter()
-    sticker_evidence: dict[str, list[MessageKey]] = defaultdict(list)
-    unknown_stickers = 0
-    for message in stickers:
-        identity = _identity(message, ("sticker_id", "file_id", "file_unique_id"))
-        if identity:
-            sticker_identities[identity] += 1
-            sticker_evidence[identity].append(message.key)
-        else:
-            unknown_stickers += 1
-    results["e10"] = _result(context, "e10", {"top": [{"key": key, "count": count} for key, count in sorted(sticker_identities.items(), key=lambda pair: (-pair[1], pair[0]))], "known_identity_sends": sum(sticker_identities.values()), "unknown_identity_sends": unknown_stickers}, "sticker_sends", status=MetricStatus.PARTIAL if unknown_stickers else None, evidence=tuple(key for keys in sticker_evidence.values() for key in keys))
+    sticker_ranks, sticker_previews = _rank_media_sends(stickers, ("sticker_id", "file_id", "file_unique_id"))
+    results["e10"] = _result(context, "e10", sticker_ranks, "sticker_sends",
+        status=MetricStatus.PARTIAL if sticker_ranks["unknown_identity_sends"] else None,
+        evidence=tuple(message.key for message in stickers), details=sticker_previews)
     results["e11"] = _result(context, "e11", {"count": len(stickers), "by_actor": dict(sorted(Counter(message.actor_id or "unknown" for message in stickers).items()))}, "stickers", evidence=tuple(message.key for message in stickers))
     pack_counts: Counter = Counter()
     pack_names: dict[str, str] = {}
     pack_keys: dict[str, list[MessageKey]] = defaultdict(list)
     no_pack = 0
     for message in stickers:
-        pack_id = _unknown(message, "sticker_set_id")
         pack_name = _unknown(message, "sticker_set_name")
+        pack_id = _unknown(message, "sticker_set_id") or pack_name
         if pack_id:
             pack_counts[pack_id] += 1
             pack_keys[pack_id].append(message.key)
@@ -267,19 +308,12 @@ def compute_media_reactions(context: AnalysisContext) -> dict[str, MetricResult]
                 pack_names[pack_id] = pack_name
         else:
             no_pack += 1
-    results["e12"] = _result(context, "e12", {"top": [{"pack_id": pack_id, "name": pack_names.get(pack_id), "count": count} for pack_id, count in sorted(pack_counts.items(), key=lambda pair: (-pair[1], pair[0]))], "unknown_pack_sends": no_pack}, "sticker_pack_sends", status=MetricStatus.PARTIAL if no_pack else None, evidence=tuple(key for keys in pack_keys.values() for key in keys))
+    results["e12"] = _result(context, "e12", {"top": [{"pack_id": pack_id, "name": pack_names.get(pack_id), "count": count} for pack_id, count in sorted(pack_counts.items(), key=lambda pair: (-pair[1], pair[0]))], "unknown_pack_sends": no_pack}, "sticker_pack_sends", status=(MetricStatus.UNAVAILABLE if no_pack and not pack_counts else MetricStatus.PARTIAL if no_pack else None), evidence=tuple(key for keys in pack_keys.values() for key in keys))
     gifs = tuple(message for message in messages if message.message_type in {"animation", "gif"})
-    gif_counts: Counter = Counter()
-    gif_keys: dict[str, list[MessageKey]] = defaultdict(list)
-    unknown_gif = 0
-    for message in gifs:
-        identity = _identity(message, ("file_unique_id", "file_id", "animation_id"))
-        if identity:
-            gif_counts[identity] += 1
-            gif_keys[identity].append(message.key)
-        else:
-            unknown_gif += 1
-    results["e13"] = _result(context, "e13", {"top": [{"key": key, "count": count} for key, count in sorted(gif_counts.items(), key=lambda pair: (-pair[1], pair[0]))], "unknown_identity_sends": unknown_gif}, "gif_sends", status=MetricStatus.PARTIAL if unknown_gif else None, evidence=tuple(message.key for message in gifs))
+    gif_ranks, gif_previews = _rank_media_sends(gifs, ("file_unique_id", "file_id", "animation_id"))
+    results["e13"] = _result(context, "e13", gif_ranks, "gif_sends",
+        status=MetricStatus.PARTIAL if gif_ranks["unknown_identity_sends"] else None,
+        evidence=tuple(message.key for message in gifs), details=gif_previews)
     response_delays = []
     message_by_key = {message.key: message for message in messages}
     for reaction in context.reactions:
@@ -315,17 +349,43 @@ def _media_metrics(context, messages, dated):
         by_actor[message.actor_id or "unknown"][message.message_type or "unknown"] += 1
     results["h1"] = _result(context, "h1", {"count": counts["photo"], "by_actor": {actor: count["photo"] for actor, count in sorted(by_actor.items())}}, "photos")
     video_types = {"video", "video_file"}
-    results["h2"] = _result(context, "h2", {"count": sum(counts[kind] for kind in video_types), "by_type": {kind: counts[kind] for kind in sorted(video_types)}}, "videos")
-    known_sizes = [message for message in messages if message.media_size_bytes is not None and message.media_size_bytes >= 0]
+    results["h2"] = _result(context, "h2", {"count": sum(counts[kind] for kind in video_types), "by_type": {kind: counts[kind] for kind in sorted(video_types)}, "by_actor": {actor: sum(count[kind] for kind in video_types) for actor, count in sorted(by_actor.items())}}, "videos")
+    size_candidates = [message for message in messages
+                       if message.media_type or message.media_path or message.message_type not in {"text", "unknown"}]
+    known_sizes = [message for message in size_candidates
+                   if message.media_size_bytes is not None and message.media_size_bytes >= 0]
     size_sum = sum(message.media_size_bytes for message in known_sizes)
-    size_candidates = [message for message in messages if message.message_type != "unknown" and (message.media_type or message.message_type not in {"text", "unknown"})]
-    results["h3"] = _result(context, "h3", {"known_bytes": size_sum if known_sizes else None, "decimal_gigabytes": size_sum / 1_000_000_000 if known_sizes else None, "known_size_messages": len(known_sizes), "unknown_size_messages": len(size_candidates) - len(known_sizes)}, "decimal_GB", status=MetricStatus.PARTIAL if len(known_sizes) < len(size_candidates) else (MetricStatus.UNAVAILABLE if not size_candidates else None), numerator=size_sum if known_sizes else None, denominator=len(size_candidates) or None, evidence=tuple(message.key for message in known_sizes))
+    candidate_count = Counter(message.actor_id or "unknown" for message in size_candidates)
+    size_count, bytes_by_actor = Counter(), Counter()
+    for message in known_sizes:
+        actor = message.actor_id or "unknown"
+        size_count[actor] += 1
+        bytes_by_actor[actor] += message.media_size_bytes
+    size_breakdown = {
+        actor: {"known_bytes": bytes_by_actor[actor] if size_count[actor] else None,
+                "known_size_messages": size_count[actor], "unknown_size_messages": count - size_count[actor]}
+        for actor, count in sorted(candidate_count.items())
+    }
+    results["h3"] = _result(context, "h3", {
+        "known_bytes": size_sum if known_sizes else None,
+        "decimal_gigabytes": size_sum / 1_000_000_000 if known_sizes else None,
+        "known_size_messages": len(known_sizes), "unknown_size_messages": len(size_candidates) - len(known_sizes),
+        "by_actor": size_breakdown,
+    }, "decimal_GB", status=MetricStatus.PARTIAL if len(known_sizes) < len(size_candidates) else (MetricStatus.UNAVAILABLE if not size_candidates else None),
+        numerator=size_sum if known_sizes else None, denominator=len(size_candidates) or None,
+        evidence=tuple(message.key for message in known_sizes))
     forwarded = tuple(message for message in messages if message.forward_kind != ForwardKind.NONE)
     results["h4"] = _result(context, "h4", {"forward_count": len(forwarded), "by_actor": dict(sorted(Counter(message.actor_id or "unknown" for message in forwarded).items())), "by_origin_kind": dict(sorted(Counter(message.forward_kind.value for message in forwarded).items()))}, "forwarded_messages", evidence=tuple(message.key for message in forwarded))
     link_rows = [(message, host, raw) for message in messages for host, raw in _urls(message)]
     results["h5"] = _result(context, "h5", {"total_occurrences": len(link_rows), "by_actor": dict(sorted(Counter(message.actor_id or "unknown" for message, _, _ in link_rows).items())), "forwarded_occurrences": sum(message.forward_kind != ForwardKind.NONE for message, _, _ in link_rows), "occurrences": [{"message_key": message.key, "host": host, "url": raw} for message, host, raw in link_rows]}, "url_occurrences", evidence=tuple(dict.fromkeys(message.key for message, _, _ in link_rows)))
     hosts = Counter(host for _, host, _ in link_rows)
-    results["h6"] = _result(context, "h6", {"top": [{"host": host, "count": count} for host, count in sorted(hosts.items(), key=lambda pair: (-pair[1], pair[0]))]}, "URL_occurrences", evidence=tuple(dict.fromkeys(message.key for message, _, _ in link_rows)))
+    hosts_by_actor = defaultdict(Counter)
+    for message, host, _ in link_rows:
+        hosts_by_actor[message.actor_id or "unknown"][host] += 1
+    def host_ranking(counts):
+        return [{"host": host, "count": count} for host, count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))]
+    results["h6"] = _result(context, "h6", {"top": host_ranking(hosts),
+        "by_actor": {actor: host_ranking(counts) for actor, counts in sorted(hosts_by_actor.items())}}, "URL_occurrences", evidence=tuple(dict.fromkeys(message.key for message, _, _ in link_rows)))
     docs = tuple(message for message in messages if message.message_type in {"document", "file"})
     by_format: Counter = Counter()
     for message in docs:
@@ -333,7 +393,7 @@ def _media_metrics(context, messages, dated):
         path = message.media_path or _unknown(message, "file_name")
         ext = os.path.splitext(path or "")[1].casefold().lstrip(".")
         by_format[mime or ext or "unknown"] += 1
-    results["h11"] = _result(context, "h11", {"count": len(docs), "by_mime_or_extension": dict(sorted(by_format.items()))}, "documents", evidence=tuple(message.key for message in docs))
+    results["h11"] = _result(context, "h11", {"count": len(docs), "by_mime_or_extension": dict(sorted(by_format.items())), "by_actor": dict(sorted(Counter(message.actor_id or "unknown" for message in docs).items()))}, "documents", evidence=tuple(message.key for message in docs))
     media_types = {"photo", "video", "video_file", "video_message", "audio", "voice_message", "sticker", "animation", "gif", "document", "file"}
     dated_groups: dict[str, list[Message]] = defaultdict(list)
     zone = ZoneInfo(context.config.timezone)

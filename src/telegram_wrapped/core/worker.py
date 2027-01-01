@@ -17,6 +17,7 @@ from ..analytics.lexical import LexicalOptions
 from .cache import cache_fingerprint, code_version, plain_result
 from .local_paths import resolve_source
 from .sources import inspect_source, load_messages, load_pair
+from .media import original_media_hashes, with_original_media_hashes
 from .runner import run_analysis
 
 
@@ -141,7 +142,8 @@ def process_job(repository, job, worker_id, root, *, output_dir=None):
             if source.get('fingerprint') != source_fingerprint or source.get('manifest') != payload['manifest']:
                 raise ValueError('invalid_job')
             messages = repository.load_messages(source_id)
-            chat = {'name': source['title'], 'type': source['type'], 'participants': source['participants']}
+            chat = {'name': source['title'], 'type': source['type'], 'participants': source['participants'],
+                    'username': source.get('username')}
             info = {'format': source['format']}
         else:
             kwargs = {'account_id': payload['account_namespace'], 'chat_id_override': payload['chat_id_override'], 'timezone': config.timezone}
@@ -150,6 +152,7 @@ def process_job(repository, job, worker_id, root, *, output_dir=None):
             chat = next(c for c in info['chats'] if c['id'] == payload['chat_id'])
             source = {'fingerprint': source_fingerprint, 'manifest': payload['manifest'], 'sources': entries,
                       'title': chat['name'], 'type': chat['type'], 'participants': chat['participants'],
+                      'username': chat.get('username'),
                       'coverage': {'status': 'unknown'}, 'format': info['format'], 'timezone': config.timezone,
                       'parser_version': payload['code_version']}
             source_id = repository.save_import(account_namespace=payload['account_namespace'], chat_id=payload['chat_id'],
@@ -159,6 +162,8 @@ def process_job(repository, job, worker_id, root, *, output_dir=None):
                not {e['sha256'] for e in entries}.issubset(set(m.source_refs)) for m in messages):
             raise ValueError('invalid_job')
         update('analyzing', 0.3)
+        roots = {entry['sha256']: path.parent for entry, path in zip(entries, paths)}
+        messages = with_original_media_hashes(messages, original_media_hashes(messages, roots))
         metrics = plain_result(run_analysis(messages, config, lexical_options=lexical))
         from .catalog import load_catalog, load_documents
         documents = load_documents()

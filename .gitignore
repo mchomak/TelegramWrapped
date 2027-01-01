@@ -197,3 +197,18 @@
 /docs/audit/TEST_RESULTS.md
 **/__pycache__/
 *.py[cod]
+
+# Annual results and bundled offline animation player.
+!/src/telegram_wrapped/core/migrations/005_annual_calendars.sql
+!/src/telegram_wrapped/ui/LOTTIE_LICENSE.txt
+!/docs/adr/0005-annual-results.md
+
+# DeepSeek pilot source only; keep inputs, outputs, and credentials private.
+!/api_semantic_pilot/
+/api_semantic_pilot/*
+!/api_semantic_pilot/dataset.py
+!/api_semantic_pilot/deepseek.py
+!/api_semantic_pilot/experiments.py
+!/api_semantic_pilot/README.md
+!/api_semantic_pilot/run_pilot.py
+!/api_semantic_pilot/test_pilot.py

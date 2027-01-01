@@ -7,7 +7,7 @@ they are never silently turned into zero-duration events.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 import re
 import unicodedata
 from zoneinfo import ZoneInfo
@@ -162,14 +162,15 @@ def _date_counts(context: AnalysisContext, messages: tuple[Message, ...]) -> dic
     return {day: len(items) for day, items in grouped.items()}
 
 
-def _rolling_peak(messages: tuple[Message, ...], zone: ZoneInfo, seconds: int) -> tuple[int, tuple[Message, ...]]:
-    ordered = sorted((message for message in messages if message.timestamp is not None), key=lambda item: (item.timestamp, item.key.account_id or '', item.key.chat_id, str(item.key.message_id)))
+def _rolling_peak(messages: tuple[Message, ...], zone: ZoneInfo, seconds: int) -> tuple[int, tuple[Message, ...], tuple[datetime, ...]]:
+    ordered = sorted((message for message in messages if message.timestamp is not None), key=lambda item: (item.timestamp.astimezone(timezone.utc), item.key.account_id or '', item.key.chat_id, str(item.key.message_id)))
+    instants = [message.timestamp.astimezone(timezone.utc) for message in ordered]
+    duration = timedelta(seconds=seconds)
     left = 0
     best = 0
     winner_ranges: list[tuple[int, int]] = []
-    for right, message in enumerate(ordered):
-        instant = message.timestamp.astimezone(zone)
-        while ordered[left].timestamp.astimezone(zone) + timedelta(seconds=seconds) <= instant:
+    for right, instant in enumerate(instants):
+        while instants[left] + duration <= instant:
             left += 1
         count = right - left + 1
         if count > best:
@@ -179,7 +180,7 @@ def _rolling_peak(messages: tuple[Message, ...], zone: ZoneInfo, seconds: int) -
     # Keep each tied window as an index pair. Materializing a tuple for each
     # sliding position is quadratic for a long, dense run with a stable peak.
     if not winner_ranges:
-        return 0, ()
+        return 0, (), ()
     diff = [0] * (len(ordered) + 1)
     for start, end in winner_ranges:
         diff[start] += 1
@@ -190,7 +191,8 @@ def _rolling_peak(messages: tuple[Message, ...], zone: ZoneInfo, seconds: int) -
         active += diff[index]
         if active:
             evidence.append(message)
-    return best, tuple(evidence)
+    starts = tuple(instant.astimezone(zone) for instant in dict.fromkeys(instants[start] for start, _ in winner_ranges))
+    return best, tuple(evidence), starts
 
 
 def _duration(message: Message) -> float | None:
@@ -217,8 +219,10 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     author_chars: Counter = Counter()
     author_written_words: Counter = Counter()
     author_spoken_words: Counter = Counter()
+    types_by_actor: dict[str, Counter] = defaultdict(Counter)
     for message in messages:
         actor = _actor_key(message)
+        types_by_actor[actor][message.message_type or "unknown"] += 1
         written = message.lexical_text("written")
         spoken = message.lexical_text("spoken")
         author_written_words[actor] += len(_words(written))
@@ -231,20 +235,36 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     results["a2"] = _make(context, "a2", {"by_actor": {actor: (count / total * 100 if total else None) for actor, count in sorted(actor_counts.items())}, "counts": dict(sorted(actor_counts.items())), "unknown": actor_counts.get("unknown", 0)}, "percent", numerator=total, denominator=total, partial=actor_counts.get("unknown", 0) > 0)
     results["a3"] = _make(context, "a3", selected_words, "words", details={"by_mode": words_by_mode, "by_actor": dict(sorted(author_words.items())), "tokenizer": "unicode alphabetic token; excludes URLs, @handles and numeric-only runs"})
     results["a4"] = _make(context, "a4", {"including_spaces": written_chars, "excluding_whitespace": written_chars_no_spaces, "by_actor": dict(sorted(author_chars.items()))}, "unicode_code_points", details={"channel": "written"})
-    results["a5"] = _make(context, "a5", {"total_pages": selected_words / 250, "written_pages": words_by_mode["written"] / 250, "spoken_pages": words_by_mode["spoken"] / 250}, "pages", details={"words_per_page": 250, "by_mode": words_by_mode})
+    results["a5"] = _make(context, "a5", {"total_pages": selected_words / 250, "written_pages": words_by_mode["written"] / 250, "spoken_pages": words_by_mode["spoken"] / 250, "by_actor": {actor: words / 250 for actor, words in sorted(author_words.items())}}, "pages", details={"words_per_page": 250, "by_mode": words_by_mode})
 
     coverage_days, full_coverage = _declared_dates(context)
     observed_dates = set(context.covered_dates)
     day_denominator = len(coverage_days)
     active_days = len(observed_dates)
-    results["a6"] = _make(context, "a6", {"messages_per_covered_day": len(dated) / day_denominator if day_denominator else None, "messages_per_active_day": len(dated) / active_days if active_days else None, "covered_days": day_denominator, "observed_days": active_days}, "messages_per_day", partial=not full_coverage, numerator=len(dated), denominator=day_denominator or None, warnings=() if full_coverage else ("Declared complete day coverage unavailable; covered-day rate uses observed active dates only.",))
-    results["a7"] = _make(context, "a7", {"by_type": dict(sorted(type_counts.items())), "unknown_type_count": type_counts.get("unknown", 0)}, "messages")
-    results["a8"] = _make(context, "a8", {"written_words": words_by_mode["written"], "spoken_words": words_by_mode["spoken"], "written_fraction": words_by_mode["written"] / sum(words_by_mode[channel] for channel in ("written", "spoken")) if sum(words_by_mode[channel] for channel in ("written", "spoken")) else None, "spoken_fraction": words_by_mode["spoken"] / sum(words_by_mode[channel] for channel in ("written", "spoken")) if sum(words_by_mode[channel] for channel in ("written", "spoken")) else None}, "fraction", partial=any(message.message_type in _SUPPORTED_SPEECH_TYPES and (message.asr_status != "completed" or not message.spoken_text) for message in messages))
+    dated_by_actor = Counter(_actor_key(message) for message in dated)
+    daily_by_actor = {actor: {
+        "messages_per_covered_day": dated_by_actor[actor] / day_denominator if day_denominator else None,
+        "messages_per_active_day": dated_by_actor[actor] / active_days if active_days else None,
+    } for actor in sorted(actor_counts)}
+    results["a6"] = _make(context, "a6", {"messages_per_covered_day": len(dated) / day_denominator if day_denominator else None, "messages_per_active_day": len(dated) / active_days if active_days else None, "covered_days": day_denominator, "observed_days": active_days, "by_actor": daily_by_actor}, "messages_per_day", partial=not full_coverage, numerator=len(dated), denominator=day_denominator or None, warnings=() if full_coverage else ("Declared complete day coverage unavailable; covered-day rate uses observed active dates only.",))
+    results["a7"] = _make(context, "a7", {"by_type": dict(sorted(type_counts.items())), "unknown_type_count": type_counts.get("unknown", 0), "by_actor": {actor: dict(counts) for actor, counts in sorted(types_by_actor.items())}}, "messages")
+    results["a8"] = _make(context, "a8", {"written_words": words_by_mode["written"], "spoken_words": words_by_mode["spoken"], "written_fraction": words_by_mode["written"] / sum(words_by_mode[channel] for channel in ("written", "spoken")) if sum(words_by_mode[channel] for channel in ("written", "spoken")) else None, "spoken_fraction": words_by_mode["spoken"] / sum(words_by_mode[channel] for channel in ("written", "spoken")) if sum(words_by_mode[channel] for channel in ("written", "spoken")) else None, "by_actor": {actor: {"written_words": author_written_words[actor], "spoken_words": author_spoken_words[actor]} for actor in sorted(actor_counts)}}, "fraction", partial=any(message.message_type in _SUPPORTED_SPEECH_TYPES and (message.asr_status != "completed" or not message.spoken_text) for message in messages))
     known_author_words = {actor: count for actor, count in author_words.items() if actor != "unknown"}
     max_words = max(known_author_words.values(), default=None)
     leaders = sorted(actor for actor, count in known_author_words.items() if count == max_words) if max_words is not None else []
     results["a9"] = _make(context, "a9", {"leaders": leaders, "words": max_words, "by_actor": dict(sorted(known_author_words.items())), "unknown_author_words": author_words.get("unknown", 0)}, "words", partial=author_words.get("unknown", 0) > 0, evidence=tuple(message.key for message in messages if message.actor_id is not None and message.actor_id in leaders))
-    results["a10"] = _make(context, "a10", active_days, "active_days", details={"dates": [day.isoformat() for day in sorted(observed_dates)]})
+    first_period_date = context.config.period_start.astimezone(zone).date()
+    last_period_date = (context.config.period_end.astimezone(timezone.utc) - timedelta(microseconds=1)).astimezone(zone).date()
+    period_days = (last_period_date - first_period_date).days + 1
+    dates_by_actor = defaultdict(set)
+    for message in dated:
+        dates_by_actor[_actor_key(message)].add(_as_local(message, zone).date())
+    results["a10"] = _make(context, "a10", active_days, "active_days", details={
+        "dates": [day.isoformat() for day in sorted(observed_dates)], "period_days": period_days,
+        "period_start_date": first_period_date.isoformat(), "period_last_date": last_period_date.isoformat(),
+        "active_fraction": active_days / period_days, "period_complete": full_coverage,
+        "active_days_by_actor": {actor: len(days) for actor, days in sorted(dates_by_actor.items())},
+    })
 
     dated_by_date = _by_local_date(context, dated)
     count_by_date = {day: len(items) for day, items in dated_by_date.items()}
@@ -256,25 +276,32 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     night = tuple(message for message in dated if _as_local(message, zone).hour < 6)
     morning = tuple(message for message in dated if 6 <= _as_local(message, zone).hour < 12)
     day_actor_counts: dict[str, Counter] = defaultdict(Counter)
+    actor_hours, actor_weekdays, actor_seasons, actor_day_types = (defaultdict(Counter) for _ in range(4))
     for message in dated:
         local = _as_local(message, zone)
-        day_actor_counts[local.date().isoformat()][_actor_key(message)] += 1
-    results["b1"] = _make(context, "b1", {"leaders": _top_counts(dict(hour_counts), tie_sort=int), "by_hour": {hour: hour_counts.get(hour, 0) for hour in range(24)}}, "messages_by_hour", partial=not dated, numerator=len(dated), denominator=len(messages) or None)
+        actor = _actor_key(message)
+        day_actor_counts[local.date().isoformat()][actor] += 1
+        actor_hours[actor][local.hour] += 1
+        actor_weekdays[actor][local.weekday()] += 1
+        actor_seasons[actor][season_for(local.month)] += 1
+        actor_day_types[actor]["weekend" if local.weekday() >= 5 else "weekdays"] += 1
+    results["b1"] = _make(context, "b1", {"leaders": _top_counts(dict(hour_counts), tie_sort=int), "by_hour": {hour: hour_counts.get(hour, 0) for hour in range(24)}, "by_actor": {actor: {hour: counts[hour] for hour in range(24)} for actor, counts in actor_hours.items()}}, "messages_by_hour", partial=not dated, numerator=len(dated), denominator=len(messages) or None)
     max_day_count = max(count_by_date.values(), default=None)
     max_days = sorted(day for day, count in count_by_date.items() if count == max_day_count) if max_day_count is not None else []
-    results["b2"] = _make(context, "b2", {"dates": [day.isoformat() for day in max_days], "count": max_day_count, "message_ids": {day.isoformat(): [item.key for item in dated_by_date[day]] for day in max_days}}, "messages", evidence=tuple(item.key for day in max_days for item in dated_by_date[day]))
+    results["b2"] = _make(context, "b2", {"dates": [day.isoformat() for day in max_days], "count": max_day_count, "by_date_actor": {day.isoformat(): dict(day_actor_counts[day.isoformat()]) for day in max_days}, "message_ids": {day.isoformat(): [item.key for item in dated_by_date[day]] for day in max_days}}, "messages", evidence=tuple(item.key for day in max_days for item in dated_by_date[day]))
     max_month = max(month_counts.values(), default=None)
-    results["b3"] = _make(context, "b3", {"leaders": _top_counts(dict(month_counts)), "by_month": dict(sorted(month_counts.items())), "max_count": max_month, "complete_coverage": full_coverage}, "messages", partial=not full_coverage, warnings=() if full_coverage else ("Month completeness is unknown; no partial month is inferred as complete.",))
+    actor_months = _actor_month_counts(dated, zone)
+    results["b3"] = _make(context, "b3", {"leaders": _top_counts(dict(month_counts)), "by_month": dict(sorted(month_counts.items())), "max_count": max_month, "by_actor_month": actor_months, "complete_coverage": full_coverage}, "messages", partial=not full_coverage, warnings=() if full_coverage else ("Month completeness is unknown; no partial month is inferred as complete.",))
     weekday_days: Counter = Counter(day.weekday() for day in coverage_days)
     weekday_averages = {weekday: weekday_counts.get(weekday, 0) / weekday_days[weekday] if weekday_days[weekday] else None for weekday in range(7)}
     max_weekday_average = max((value for value in weekday_averages.values() if value is not None), default=None)
-    results["b4"] = _make(context, "b4", {"leaders": [weekday for weekday, value in weekday_averages.items() if value == max_weekday_average] if max_weekday_average is not None else [], "counts": {weekday: weekday_counts.get(weekday, 0) for weekday in range(7)}, "covered_days": dict(weekday_days), "average_per_covered_day": weekday_averages}, "messages_per_weekday", partial=not full_coverage)
+    results["b4"] = _make(context, "b4", {"leaders": [weekday for weekday, value in weekday_averages.items() if value == max_weekday_average] if max_weekday_average is not None else [], "counts": {weekday: weekday_counts.get(weekday, 0) for weekday in range(7)}, "covered_days": dict(weekday_days), "average_per_covered_day": weekday_averages, "by_actor": {actor: {day: counts[day] / weekday_days[day] if weekday_days[day] else None for day in range(7)} for actor, counts in actor_weekdays.items()}}, "messages_per_weekday", partial=not full_coverage)
     season_days: Counter = Counter(season_for(day.month) for day in coverage_days)
-    results["b5"] = _make(context, "b5", {"leaders": _top_counts(dict(season_counts)), "counts": {season: season_counts.get(season, 0) for season in ("winter", "spring", "summer", "autumn")}, "covered_days": {season: season_days.get(season, 0) for season in ("winter", "spring", "summer", "autumn")}}, "messages_by_season", partial=not full_coverage)
+    results["b5"] = _make(context, "b5", {"leaders": _top_counts(dict(season_counts)), "counts": {season: season_counts.get(season, 0) for season in ("winter", "spring", "summer", "autumn")}, "covered_days": {season: season_days.get(season, 0) for season in ("winter", "spring", "summer", "autumn")}, "by_actor": {actor: {season: counts[season] for season in ("winter", "spring", "summer", "autumn")} for actor, counts in actor_seasons.items()}}, "messages_by_season", partial=not full_coverage)
     night_by_actor = _event_count_by_actor(night)
     night_total = len(night)
     results["b6"] = _make(context, "b6", {"night_count": night_total, "dated_count": len(dated), "fraction": night_total / len(dated) if dated else None, "by_actor": night_by_actor}, "messages", numerator=night_total, denominator=len(dated) or None, partial=not dated)
-    results["b7"] = _make(context, "b7", {"by_actor": {actor: {"night_count": count, "share_of_night": count / night_total if night_total else None, "share_of_actor_messages": count / actor_counts[actor] if actor_counts.get(actor) else None} for actor, count in sorted(night_by_actor.items())}}, "fraction", denominator=night_total or None, partial=not dated)
+    results["b7"] = _make(context, "b7", {"by_actor": {actor: {"night_count": count, "share_of_night": count / night_total if night_total else None, "share_of_actor_messages": count / dated_by_actor[actor] if dated_by_actor.get(actor) else None} for actor, count in sorted(night_by_actor.items())}}, "fraction", denominator=night_total or None, partial=not dated)
     latest_clock = max((_as_local(message, zone).time() for message in night), default=None)
     latest_items = tuple(message for message in night if _as_local(message, zone).time() == latest_clock) if latest_clock else ()
     results["b8"] = _make(context, "b8", {"local_time": latest_clock.isoformat() if latest_clock else None, "dates": sorted({_as_local(message, zone).date().isoformat() for message in latest_items}), "authors": sorted({_actor_key(message) for message in latest_items}), "message_ids": [message.key for message in latest_items]}, "local_time", evidence=tuple(message.key for message in latest_items))
@@ -283,16 +310,16 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     weekday_covered_days = sum(1 for day in coverage_days if day.weekday() < 5)
     weekend_count = sum(count for day, count in count_by_date.items() if day.weekday() >= 5)
     workday_count = sum(count for day, count in count_by_date.items() if day.weekday() < 5)
-    results["b10"] = _make(context, "b10", {"weekdays": {"count": workday_count, "covered_days": weekday_covered_days, "average": workday_count / weekday_covered_days if weekday_covered_days else None}, "weekend": {"count": weekend_count, "covered_days": weekend_days, "average": weekend_count / weekend_days if weekend_days else None}}, "messages_per_day_type", partial=not full_coverage)
+    results["b10"] = _make(context, "b10", {"weekdays": {"count": workday_count, "covered_days": weekday_covered_days, "average": workday_count / weekday_covered_days if weekday_covered_days else None}, "weekend": {"count": weekend_count, "covered_days": weekend_days, "average": weekend_count / weekend_days if weekend_days else None}, "by_actor": {actor: dict(counts) for actor, counts in actor_day_types.items()}}, "messages_per_day_type", partial=not full_coverage)
     starts = sorted(coverage_days) or sorted(observed_dates)
     windows: dict[date, int] = {start: sum(count for day, count in count_by_date.items() if start <= day < start + timedelta(days=7)) for start in starts}
     max_week = max(windows.values(), default=None)
     results["b11"] = _make(context, "b11", {"leaders": [start.isoformat() for start, count in windows.items() if count == max_week] if max_week is not None else [], "by_window": {start.isoformat(): count for start, count in windows.items()}, "count": max_week}, "messages_per_7_days", partial=not full_coverage)
     calendar = {day.isoformat(): count_by_date.get(day, 0) for day in sorted(coverage_days)} if full_coverage else {day.isoformat(): count for day, count in sorted(count_by_date.items())}
     results["b12"] = _make(context, "b12", {"calendar": calendar, "zero_days_included": full_coverage}, "messages_by_date", partial=not full_coverage)
-    results["b13"] = _make(context, "b13", {"by_month": dict(sorted(month_counts.items())), "by_actor_month": _actor_month_counts(dated, zone), "covered_months": sorted({day.strftime("%Y-%m") for day in coverage_days}), "incomplete_coverage": not full_coverage}, "messages_by_month", partial=not full_coverage)
-    peak_count, peak_messages = _rolling_peak(dated, zone, 3600)
-    results["b14"] = _make(context, "b14", {"count": peak_count if dated else None, "message_ids": [message.key for message in peak_messages], "window_seconds": 3600}, "messages_per_hour", evidence=tuple(message.key for message in peak_messages))
+    results["b13"] = _make(context, "b13", {"by_month": dict(sorted(month_counts.items())), "by_actor_month": actor_months, "covered_months": sorted({day.strftime("%Y-%m") for day in coverage_days}), "incomplete_coverage": not full_coverage}, "messages_by_month", partial=not full_coverage)
+    peak_count, peak_messages, peak_starts = _rolling_peak(dated, zone, 3600)
+    results["b14"] = _make(context, "b14", {"count": peak_count if dated else None, "message_ids": [message.key for message in peak_messages], "window_seconds": 3600, "peak_windows": [{"start_at": start.isoformat(), "end_at": (start.astimezone(timezone.utc) + timedelta(hours=1)).astimezone(zone).isoformat()} for start in peak_starts]}, "messages_per_hour", evidence=tuple(message.key for message in peak_messages))
 
     voice = tuple(message for message in messages if message.message_type == "voice_message")
     audio_voice = tuple(message for message in messages if message.message_type in {"voice_message", "audio"})
@@ -305,7 +332,7 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     results["c1"] = _make(context, "c1", {"hours": total_audio_seconds / 3600, "seconds": total_audio_seconds, "known_duration_messages": len(known_durations), "duration_unknown_messages": len(audio_voice) - len(known_durations), "round_video_seconds": sum(_duration(message) or 0 for message in rounds if _duration(message) is not None)}, "hours", partial=len(known_durations) != len(audio_voice), numerator=total_audio_seconds, denominator=len(known_durations), details={"by_actor_seconds": dict(sorted(duration_by_actor.items()))})
     results["c2"] = _make(context, "c2", {"by_actor_seconds": dict(sorted(duration_by_actor.items())), "leaders": _top_counts(dict(duration_by_actor)), "speaker_identity": "message sender; actual recorded speaker is not known"}, "seconds", partial=len(known_durations) != len(audio_voice))
     voice_duration = tuple(message for message in voice if _duration(message) is not None)
-    results["c3"] = _make(context, "c3", {"voice_message": len(voice), "audio": sum(1 for message in messages if message.message_type == "audio"), "by_actor": {actor: {"voice_message": sum(message.message_type == "voice_message" for message in items), "audio": sum(message.message_type == "audio" for message in items)} for actor, items in context.by_actor.items()}}, "messages", evidence=tuple(message.key for message in audio_voice))
+    results["c3"] = _make(context, "c3", {"voice_message": len(voice), "audio": sum(1 for message in messages if message.message_type == "audio"), "by_actor": {actor: {"voice_message": counts["voice_message"], "audio": counts["audio"]} for actor, counts in sorted(types_by_actor.items())}}, "messages", evidence=tuple(message.key for message in audio_voice))
     longest_voice = max((_duration(message) for message in voice_duration), default=None)
     longest_messages = tuple(message for message in voice_duration if _duration(message) == longest_voice) if longest_voice is not None else ()
     results["c4"] = _make(context, "c4", {"duration_seconds": longest_voice, "messages": [{"key": message.key, "actor_id": message.actor_id, "timestamp": message.timestamp.isoformat() if message.timestamp else None, "media_path": message.media_path} for message in longest_messages]}, "seconds", partial=len(voice_duration) != len(voice), evidence=tuple(message.key for message in longest_messages))
@@ -343,7 +370,10 @@ def compute_quantitative(context: AnalysisContext) -> dict[str, MetricResult]:
     results["c8"] = _make(context, "c8", {"date": _top_counts(dict(by_day_voice_seconds))[0] if max_talk is not None else None, "dates": _top_counts(dict(by_day_voice_seconds)), "duration_seconds": max_talk}, "seconds", partial=len(voice_media_dated) != len(audio_voice))
     results["c10"] = _make(context, "c10", {"count": len(rounds), "by_actor": dict(sorted(Counter(_actor_key(message) for message in rounds).items()))}, "video_messages", evidence=tuple(message.key for message in rounds))
     round_known = tuple(message for message in rounds if _duration(message) is not None)
-    results["c11"] = _make(context, "c11", {"duration_seconds": sum(_duration(message) or 0 for message in round_known), "known_duration_count": len(round_known), "unknown_duration_count": len(rounds) - len(round_known)}, "seconds", partial=len(round_known) != len(rounds), numerator=sum(_duration(message) or 0 for message in round_known), denominator=len(round_known) or None)
+    round_seconds_by_actor = Counter()
+    for message in round_known:
+        round_seconds_by_actor[_actor_key(message)] += _duration(message)
+    results["c11"] = _make(context, "c11", {"duration_seconds": sum(_duration(message) or 0 for message in round_known), "known_duration_count": len(round_known), "unknown_duration_count": len(rounds) - len(round_known), "by_actor_seconds": dict(round_seconds_by_actor)}, "seconds", partial=len(round_known) != len(rounds), numerator=sum(_duration(message) or 0 for message in round_known), denominator=len(round_known) or None)
     results["c16"] = _make(context, "c16", {"by_actor": {actor: {"voice_message": sum(message.message_type == "voice_message" for message in items), "audio": sum(message.message_type == "audio" for message in items), "video_message": sum(message.message_type == "video_message" for message in items), "message_count": len(items), "voice_fraction": sum(message.message_type == "voice_message" for message in items) / len(items) if items else None, "audio_fraction": sum(message.message_type == "audio" for message in items) / len(items) if items else None, "video_message_fraction": sum(message.message_type == "video_message" for message in items) / len(items) if items else None} for actor, items in sorted(context.by_actor.items(), key=lambda item: str(item[0]))}}, "fraction")
     results["c17"] = _voice_runs(context)
     return results

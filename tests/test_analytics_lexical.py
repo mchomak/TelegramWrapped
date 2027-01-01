@@ -87,6 +87,8 @@ class LexicalTests(unittest.TestCase):
         self.assertEqual(result["f7"].value["written"]["unique_normalized_forms"], 2)
         self.assertEqual(result["f7"].value["spoken"]["unique_normalized_forms"], 1)
         self.assertEqual(result["f7"].value["combined"]["unique_normalized_forms"], 3)
+        written = self.results(rows, mode="written")["f7"].value
+        self.assertEqual(written["combined"]["unique_normalized_forms"], 3)
         self.assertEqual(result["f20"].value["overall"][0], {"term": "cat", "count": 3, "surface_forms": {"cat": 3}})
         self.assertEqual(result["f20"].value["by_actor"]["a"][0]["count"], 2)
         self.assertEqual(result["f20"].value["by_channel"]["spoken"][0]["term"], "dog")

@@ -66,6 +66,10 @@ class MediaReactionMetricsTests(unittest.TestCase):
             ],
         )
         self.assertTrue(result["e1"].value["snapshot"])
+        self.assertEqual(result["e1"].value["by_actor"], {
+            actor: [{"key": "❤️", "count": 1, "custom": False}] for actor in ("B", "C")
+        })
+        self.assertEqual(result["e6"].value["by_actor"]["A"][0], {"emoji": "👍🏽", "count": 2})
         self.assertEqual(result["e2"].value["snapshot_total"], 6)
         self.assertEqual(result["e2"].value["snapshot_known_total"], 6)
         self.assertEqual(result["e2"].value["confirmed_recent_events"], 2)
@@ -82,6 +86,9 @@ class MediaReactionMetricsTests(unittest.TestCase):
         self.assertEqual(result["e9"].value["max_count"], 3)
         self.assertEqual(result["e9"].value["message_keys"], [first])
         self.assertEqual(result["e9"].evidence, (first,))
+        self.assertEqual(result["e9"].value["winners"], [
+            {"message_id": 1, "actor_id": "A", "timestamp": "2025-12-01T10:00:00+03:00"}
+        ])
         self.assertEqual(result["e14"].value["seconds"], 2)
 
     def test_media_sizes_types_urls_forwards_and_first_message(self):
@@ -231,6 +238,33 @@ class MediaReactionMetricsTests(unittest.TestCase):
             with patch("builtins.open", side_effect=AssertionError("analytics must not open media paths")):
                 result = compute_media_reactions(AnalysisContext.from_messages(data))
             self.assertEqual(result["e10"].value["unknown_identity_sends"], len(paths))
+
+    def test_sticker_and_gif_rankings_count_all_sends_and_cap_each_sender(self):
+        messages = [
+            make_message(index, "A", "2025-12-02T11:00:00", message_type="sticker",
+                         metadata={"sticker_id": f"sticker-{index:02d}"})
+            for index in range(1, 13)
+        ] + [
+            make_message(20, "B", "2025-12-02T11:00:00", message_type="sticker",
+                         metadata={"sticker_id": "sticker-01"}),
+            make_message(21, "B", "2025-12-02T11:00:00", message_type="animation",
+                         metadata={"animation_id": "shared-gif"}),
+            make_message(22, "A", "2025-12-02T11:00:00", message_type="gif",
+                         metadata={"animation_id": "shared-gif"}),
+            make_message(23, "B", "2025-12-02T11:00:00", message_type="gif"),
+        ]
+        result = compute_media_reactions(AnalysisContext.from_messages(messages))
+        stickers, gifs = result["e10"].value, result["e13"].value
+        self.assertEqual(stickers["total"], 13)
+        self.assertEqual(stickers["top"][0], {"key": "sticker-01", "count": 2})
+        self.assertEqual(stickers["by_actor"]["A"]["total"], 12)
+        self.assertEqual(len(stickers["by_actor"]["A"]["top"]), 10)
+        self.assertEqual(stickers["by_actor"]["B"]["top"], [{"key": "sticker-01", "count": 1}])
+        self.assertEqual(gifs["total"], 3)
+        self.assertEqual(gifs["by_actor"]["B"]["total"], 2)
+        self.assertEqual(gifs["by_actor"]["B"]["unknown_identity_sends"], 1)
+        self.assertEqual(gifs["by_actor"]["B"]["top"][0]["count"], 1)
+        self.assertEqual(result["e13"].details["preview_keys_by_actor"]["B"], [messages[-3].key])
 
     def test_no_metadata_is_not_zero_and_outside_period_does_not_win_first(self):
         result = compute_media_reactions(

@@ -19,6 +19,7 @@ import re
 import tempfile
 import uuid
 from collections.abc import Mapping
+from collections import Counter
 from typing import Any
 
 # Message text is present in a few legacy analytics values, not only evidence.
@@ -32,17 +33,25 @@ _DROP_KEYS = {
 _SHARE_DROP_KEYS = {'participants', 'participant', 'authors', 'author', 'actor_id',
                     'sender_id', 'owner_id', 'name', 'display_name', 'by_actor',
                     'by_author', 'by_actor_month', 'person_aliases', 'identity_map'}
+_LOCAL_DROP_KEYS = {
+    'raw', 'raw_content', 'raw_attempts', 'raw_message', 'raw_json', 'messages_raw',
+    'telegram_raw', 'original_fields', 'source_messages', 'local_asr', 'url',
+    'analysis_config', 'lexical_snapshot', 'headers', 'authorization', 'password',
+    'secret', 'api_key', 'access_token', 'refresh_token', 'session_token', 'dsn',
+    'written_text', 'spoken_text', 'original_text', 'raw_text', 'asr_text',
+    'source_text', 'message_text', 'transcript', 'transcription',
+}
 _PATH_RE = re.compile(r'(?i)(?:[a-z]:[\\/]|\\\\|(?:^|\s)/(?:[^\s/]+/)+)')
 _CATEGORIES = {'a': 'Масштаб', 'b': 'Время', 'c': 'Голосовые', 'd': 'Привычки',
                'e': 'Реакции', 'f': 'Лексика', 'g': 'Юмор', 'h': 'Медиа',
                'i': 'Смысл и другие показатели', 'j': 'Сравнение'}
 
 
-def _clean(value: Any, *, share: bool = False) -> Any:
+def _clean(value: Any, *, share: bool = False, local: bool = False) -> Any:
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         value = {field.name: getattr(value, field.name) for field in dataclasses.fields(value)}
     if isinstance(value, Enum):
-        return _clean(value.value, share=share)
+        return _clean(value.value, share=share, local=local)
     if isinstance(value, (date, datetime)):
         return value.isoformat()
     if isinstance(value, Path):
@@ -58,17 +67,21 @@ def _clean(value: Any, *, share: bool = False) -> Any:
         for key, item in value.items():
             key = str(key)
             lower = key.casefold()
-            if (lower in _DROP_KEYS or 'path' in lower or lower.endswith('_file')
+            drop = lower in _DROP_KEYS
+            if local:
+                drop = lower in _LOCAL_DROP_KEYS or (
+                    lower == 'messages' and isinstance(item, (Mapping, list, tuple)))
+            if (drop or 'path' in lower or lower.endswith(('_file', '_api_key', '_database_url'))
                     or (share and (lower in _SHARE_DROP_KEYS or 'alias' in lower
                                    or 'actor' in lower or 'author' in lower))):
                 continue
             if _PATH_RE.search(key):
                 continue
-            result[key] = _clean(item, share=share)
+            result[key] = _clean(item, share=share, local=local)
         return result
     if isinstance(value, (tuple, list, set, frozenset)):
         values = sorted(value, key=repr) if isinstance(value, (set, frozenset)) else value
-        return [_clean(item, share=share) for item in values]
+        return [_clean(item, share=share, local=local) for item in values]
     raise TypeError(f'Unsupported report value type: {type(value).__name__}')
 
 
@@ -89,18 +102,7 @@ def portable_result(run: Mapping[str, Any], *, share: bool = False) -> dict[str,
     if not isinstance(metrics, Mapping):
         raise ValueError('metrics must be a mapping keyed by metric ID')
     data['metrics'] = dict(sorted(metrics.items()))
-    # c4's messages are derived winner references, not source message records.
-    # Copy only known reference metadata; never export arbitrary message fields.
-    source_c4 = run.get('metrics', {}).get('c4')
-    source_value = getattr(source_c4, 'value', None) if dataclasses.is_dataclass(source_c4) else source_c4.get('value') if isinstance(source_c4, Mapping) else None
-    target_c4 = data['metrics'].get('c4')
-    if isinstance(source_value, Mapping) and isinstance(target_c4, dict) and isinstance(target_c4.get('value'), dict):
-        rows = source_value.get('messages')
-        if isinstance(rows, (list, tuple)):
-            target_c4['value']['messages'] = [
-                _clean({k: row[k] for k in ('key', 'actor_id', 'timestamp', 'duration_seconds') if k in row}, share=share)
-                for row in rows if isinstance(row, Mapping)
-            ]
+    _copy_voice_winner_refs(run, data, share=share)
     from .core.semantic import STAGE_IDS
     semantic_ids = set().union(*STAGE_IDS.values())
     for metric_id, metric in data['metrics'].items():
@@ -133,6 +135,47 @@ def portable_result(run: Mapping[str, Any], *, share: bool = False) -> dict[str,
         data = {'schema_version': 1, 'metrics': safe_metrics,
                 'export_notice': 'Identifiers, text, and structured values omitted; aggregates may remain sensitive.'}
     return data
+
+
+def _copy_voice_winner_refs(run, data, *, share=False):
+    # c4's messages are derived winner references. Copy only known fields.
+    source_c4 = run.get('metrics', {}).get('c4')
+    source_value = getattr(source_c4, 'value', None) if dataclasses.is_dataclass(source_c4) else source_c4.get('value') if isinstance(source_c4, Mapping) else None
+    target_c4 = data['metrics'].get('c4')
+    if isinstance(source_value, Mapping) and isinstance(target_c4, dict) and isinstance(target_c4.get('value'), dict):
+        rows = source_value.get('messages')
+        if isinstance(rows, (list, tuple)):
+            target_c4['value']['messages'] = [
+                _clean({k: row[k] for k in ('key', 'actor_id', 'timestamp', 'duration_seconds') if k in row}, share=share)
+                for row in rows if isinstance(row, Mapping)
+            ]
+
+
+def render_history_json(runs, comparison, catalog) -> str:
+    """Serialize selected saved results for explicit private local use."""
+    cleaned_runs = []
+    for run in runs:
+        result = _clean(run, local=True)
+        _copy_voice_winner_refs(run, result)
+        longest = result['metrics'].get('d16', {}).get('value')
+        if isinstance(longest, dict):
+            # This field contains the complete original message body.
+            for winner in longest.get('winners', []):
+                winner.pop('text', None)
+        result['status_counts'] = dict(Counter(
+            metric['status'] for metric in result['metrics'].values()
+        ))
+        cleaned_runs.append(result)
+    data = {
+        'schema_version': 1,
+        'kind': 'telegram-wrapped-local-history',
+        'generated_at': datetime.now().astimezone().isoformat(),
+        'privacy': 'private_local',
+        'catalog': _clean(catalog, local=True),
+        'runs': cleaned_runs,
+        'comparison': _clean(comparison, local=True),
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False) + '\n'
 
 
 def render_json(run: Mapping[str, Any], *, share: bool = False) -> str:

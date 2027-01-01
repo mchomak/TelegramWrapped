@@ -134,8 +134,13 @@ def compute_habits(context: AnalysisContext) -> dict[str, MetricResult]:
             actor_kinds[kind] = {"observations": len(values), "median_seconds": (values[(len(values)-1)//2] + values[len(values)//2]) / 2 if values else None, "values_seconds": values}
         by_actor[actor] = {"observations": len(actor_values), "median_seconds": (actor_values[(len(actor_values)-1)//2] + actor_values[len(actor_values)//2]) / 2, "by_kind": actor_kinds}
     results["d3"] = _result(context, "d3", {"median_seconds": median, "observations": len(delays), "by_kind": by_kind, "by_actor": by_actor}, "seconds", partial=not context.config.chat_coverage or bool(response.warnings), evidence=tuple(item.target_key for item in observations), denominator=len(delays) or None, method_version="habits-1.1")
-    fast = sum(value < 60 for value in delays)
-    results["d4"] = _result(context, "d4", {"fast_count": fast, "eligible_count": len(delays), "fraction": fast / len(delays) if delays else None, "threshold_seconds": 60}, "fraction", partial=not context.config.chat_coverage or bool(response.warnings), numerator=fast, denominator=len(delays) or None, evidence=tuple(item.target_key for item in observations))
+    fast_by_actor = Counter(item.responding_actor_id for item in observations if item.elapsed_seconds < 60)
+    fast = sum(fast_by_actor.values())
+    fast_breakdown = {
+        actor: {"fast_count": fast_by_actor[actor], "eligible_count": row["observations"]}
+        for actor, row in by_actor.items()
+    }
+    results["d4"] = _result(context, "d4", {"fast_count": fast, "eligible_count": len(delays), "fraction": fast / len(delays) if delays else None, "threshold_seconds": 60, "by_actor": fast_breakdown}, "fraction", partial=not context.config.chat_coverage or bool(response.warnings), numerator=fast, denominator=len(delays) or None, evidence=tuple(item.target_key for item in observations))
     maximum = max(delays) if delays else None
     longest = [item for item in observations if item.elapsed_seconds == maximum] if maximum is not None else []
     results["d5"] = _result(context, "d5", {"max_seconds": maximum, "winners": [{"source_turn_id": item.source_turn_id, "responding_actor_id": item.responding_actor_id, "kind": item.kind, "target_key": item.target_key, "event_id": item.event_id, "elapsed_seconds": item.elapsed_seconds} for item in longest], "late_exclusions": [item for item in response.exclusions if item.reason.startswith("late_")]}, "seconds", partial=not context.config.chat_coverage or bool(response.warnings), evidence=tuple(item.target_key for item in longest))
@@ -160,7 +165,8 @@ def compute_habits(context: AnalysisContext) -> dict[str, MetricResult]:
     counts = [len(session.message_keys) for session in visible_sessions]
     busiest = max(counts) if counts else None
     busiest_sessions = [session for session, count in zip(visible_sessions, counts) if count == busiest] if busiest is not None else []
-    results["d10"] = _result(context, "d10", {"message_count": busiest, "winners": [{"session_id": session.session_id, "duration_seconds": (session.end_at-session.start_at).total_seconds(), "actors": sorted({by_key[key].actor_id for key in session.message_keys if key in by_key and by_key[key].actor_id}), "message_keys": session.message_keys} for session in busiest_sessions]}, "messages", partial=any(session.incomplete_left or session.incomplete_right for session in visible_sessions), evidence=tuple(key for session in busiest_sessions for key in session.message_keys))
+    zone = ZoneInfo(context.config.timezone)
+    results["d10"] = _result(context, "d10", {"message_count": busiest, "winners": [{"session_id": session.session_id, "start_at": session.start_at.astimezone(zone).isoformat(), "end_at": session.end_at.astimezone(zone).isoformat(), "duration_seconds": (session.end_at-session.start_at).total_seconds(), "actors": sorted({by_key[key].actor_id for key in session.message_keys if key in by_key and by_key[key].actor_id}), "message_keys": session.message_keys} for session in busiest_sessions]}, "messages", partial=any(session.incomplete_left or session.incomplete_right for session in visible_sessions), evidence=tuple(key for session in busiest_sessions for key in session.message_keys))
 
     streaks = _active_streak(context)
     streak_result = {f"{account or ''}:{chat}": data for (account, chat), data in sorted(streaks.items(), key=lambda item: repr(item[0]))}

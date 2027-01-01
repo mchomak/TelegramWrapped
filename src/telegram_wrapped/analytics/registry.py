@@ -31,7 +31,7 @@ _LEVEL_2 = (
     "f1 f2 f3 f5 f7 f8 f9 f10 f11 f12 f15 f16 f17 f18 f20 "
     "g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 i9 i10"
 ).split()
-_LEVEL_3 = "i1 i2 i3 i4 i5 i6 i7 i8 i14 i15 i16 i17 i18 i19 i20 i21 i22 i24 i25 f6".split()
+_LEVEL_3 = "i1 i2 i3 i4 i7 i8 i14 i15 i16 i24 i25 f6".split()
 _LEVEL_4 = "e15 f4 j1 j2 j3 j4 j5 j6 j7 j8 j9 j10".split()
 
 METRIC_DEFINITIONS: Mapping[str, MetricDefinition] = {

@@ -10,12 +10,21 @@ from telegram_wrapped.analytics.registry import METRIC_DEFINITIONS, compute_all,
 
 class RegistryTests(unittest.TestCase):
     def test_registry_has_exact_catalog_partition_and_levels(self):
-        self.assertEqual(len(METRIC_DEFINITIONS), 142)
+        self.assertEqual(len(METRIC_DEFINITIONS), 134)
         self.assertEqual(sum(item.level == 1 for item in METRIC_DEFINITIONS.values()), 67)
         self.assertEqual(sum(item.level == 2 for item in METRIC_DEFINITIONS.values()), 43)
-        self.assertEqual(sum(item.level == 3 for item in METRIC_DEFINITIONS.values()), 20)
+        self.assertEqual(sum(item.level == 3 for item in METRIC_DEFINITIONS.values()), 12)
         self.assertEqual(sum(item.level == 4 for item in METRIC_DEFINITIONS.values()), 12)
         self.assertTrue(all(result.metric_id == metric_id for metric_id, result in compute_all(AnalysisContext.from_messages([])).items()))
+
+    def test_removed_metrics_are_absent_from_catalog_and_results(self):
+        removed = {"i5", "i6", "i17", "i18", "i19", "i20", "i21", "i22"}
+        context = AnalysisContext.from_messages([])
+        self.assertTrue(removed.isdisjoint(METRIC_DEFINITIONS))
+        self.assertTrue(removed.isdisjoint(compute_all(context)))
+        for metric_id in removed:
+            with self.subTest(metric_id=metric_id), self.assertRaises(KeyError):
+                get_metric(metric_id, context)
 
     def test_group_dispatch_is_repeatable_and_unimplemented_honest(self):
         time = datetime(2025, 12, 1, tzinfo=ZoneInfo("Europe/Moscow"))

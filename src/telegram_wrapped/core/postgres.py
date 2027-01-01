@@ -4,10 +4,13 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import hashlib
+import json
 from datetime import datetime
 from pathlib import Path
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -41,6 +44,18 @@ def _message(data):
         reactions.append(Reaction(**row))
     data['reactions'] = tuple(reactions)
     return Message(**data)
+
+
+def validate_local_calendar_dsn(dsn):
+    from .annual_import import require
+
+    require(bool(dsn), 'database_url_required')
+    options = conninfo_to_dict(dsn)
+    require(not (options.get('service') or os.environ.get('PGSERVICE')), 'local_database_required')
+    hosts = options.get('host', os.environ.get('PGHOST', '')).split(',')
+    addresses = options.get('hostaddr', os.environ.get('PGHOSTADDR', '')).split(',')
+    require(all(host in {'', 'localhost', '127.0.0.1', '::1'} or host.startswith('/') for host in hosts)
+            and all(address in {'', '127.0.0.1', '::1'} for address in addresses), 'local_database_required')
 
 
 class Repository:
@@ -94,6 +109,15 @@ class Repository:
         with self._connect() as db:
             row = db.execute('SELECT payload FROM messages WHERE source_id=%s AND message_id=%s', (source_version_id, str(message_id))).fetchone()
             return _message(row['payload']) if row else None
+
+    def get_media_messages(self, source_version_id, message_ids):
+        with self._connect() as db:
+            return db.execute("""SELECT message_id, payload->'source_refs' AS source_refs,
+                COALESCE(payload #> '{metadata,telegram_raw}', jsonb_build_object(
+                    'file', payload->'media_path', 'media_type', payload->'media_type'
+                )) AS raw
+                FROM messages WHERE source_id=%s AND message_id = ANY(%s)""",
+                (source_version_id, list(message_ids))).fetchall()
 
     def get_import(self, source_version_id):
         with self._connect() as db:
@@ -190,6 +214,68 @@ class Repository:
                 payload = {**payload, 'metrics': {item['metric_id']: item['payload'] for item in metrics}}
             return {**payload, 'source_version_id': row['source_id'], 'run_status': row['status']}
 
+    def import_calendar(self, run_id, bundle):
+        from .annual_import import METHOD, calendar_metrics, prepare_calendar, require, validate_scope
+
+        validate_local_calendar_dsn(self.dsn)
+        revision_id = hashlib.sha256(f'{METHOD}:{run_id}:{bundle.fingerprint}'.encode()).hexdigest()[:32]
+        with self._connect() as db:
+            db.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', (f'annual-calendar:{run_id}',))
+            scope = db.execute("""
+                SELECT r.id, r.status, r.payload, r.source_id, r.chat_id, r.period_start, r.period_end,
+                    s.chat_id AS source_chat_id, s.account_namespace, s.source
+                FROM runs r JOIN source_versions s ON s.id=r.source_id WHERE r.id=%s
+                """, (run_id,)).fetchone()
+            require(scope is not None, 'run_not_found')
+            validate_scope(bundle, scope)
+            existing = db.execute('SELECT revision_id FROM annual_calendars WHERE run_id=%s AND bundle_sha256=%s',
+                                  (run_id, bundle.fingerprint)).fetchone()
+            if existing:
+                return {'revision_id': existing['revision_id'], 'imported': False}
+            rows = db.execute('SELECT payload FROM messages WHERE source_id=%s AND timestamp>=%s AND timestamp<%s',
+                              (scope['source_id'], *bundle.period)).fetchall()
+            calendar = prepare_calendar(bundle, scope, [_message(row['payload']) for row in rows], revision_id)
+            metrics = db.execute("SELECT metric_id,payload FROM metric_results WHERE run_id=%s AND scope->>'kind' IS DISTINCT FROM 'saved_slice_v1'",
+                                 (run_id,)).fetchall()
+            overlay = calendar_metrics(calendar, {row['metric_id']: row['payload'] for row in metrics})
+            model = bundle.plan.get('model')
+            snapshot = {'kind': 'annual_calendar', 'stages': ['themes', 'events'],
+                        'assignments': {'themes': model, 'events': model},
+                        'versions': {'themes': METHOD, 'events': METHOD},
+                        'bundle_sha256': bundle.fingerprint, 'source_sha256': bundle.source_sha256}
+            db.execute("""
+                INSERT INTO semantic_revisions(id,run_id,status,snapshot,fingerprint,metrics,finished_at)
+                VALUES (%s,%s,'completed',%s,%s,%s,now())
+                """, (revision_id, run_id, _json(snapshot), bundle.fingerprint, _json(overlay)))
+            db.execute("""
+                INSERT INTO annual_calendars(revision_id,run_id,source_id,bundle_sha256,source_sha256,calendar)
+                VALUES (%s,%s,%s,%s,%s,%s)
+                """, (revision_id, run_id, scope['source_id'], bundle.fingerprint, bundle.source_sha256,
+                      _json(calendar)))
+            with db.cursor() as cursor:
+                cursor.executemany("""
+                    INSERT INTO annual_calendar_artifacts(revision_id,name,sha256,contents) VALUES (%s,%s,%s,%s)
+                    """, [(revision_id, name, calendar['artifacts'][name], contents)
+                          for name, contents in sorted(bundle.artifacts.items())])
+        return {'revision_id': revision_id, 'imported': True}
+
+    def get_calendar(self, run_id, *, include_raw=False):
+        with self._connect() as db:
+            row = db.execute("""
+                SELECT revision_id,calendar FROM annual_calendars WHERE run_id=%s ORDER BY imported_order DESC LIMIT 1
+                """, (run_id,)).fetchone()
+            if row is None:
+                return None
+            calendar = row['calendar']
+            if include_raw:
+                files = db.execute("""
+                    SELECT name,contents FROM annual_calendar_artifacts
+                    WHERE revision_id=%s AND name LIKE 'runs/%%.json'
+                    ORDER BY name
+                    """, (row['revision_id'],)).fetchall()
+                calendar = {**calendar, 'raw_attempts': {file['name']: json.loads(file['contents']) for file in files}}
+            return calendar
+
     def get_features(self, run_id):
         with self._connect() as db:
             row = db.execute('SELECT features FROM runs WHERE id=%s', (run_id,)).fetchone()
@@ -229,7 +315,9 @@ class Repository:
         with self._connect() as db:
             return db.execute("""SELECT r.id,r.source_id,r.status,r.chat_id,r.title,r.period_start,r.period_end,r.created_at,
                 s.fingerprint AS source_fingerprint,s.account_namespace,s.source->'participants' AS participants,
-                s.source->'coverage' AS coverage,s.source->>'type' AS chat_type,
+                s.source->'coverage' AS coverage,s.source->>'type' AS chat_type,r.payload->>'owner_id' AS owner_id,
+                s.source->>'username' AS chat_username,
+                r.payload->>'timezone' AS timezone,
                 r.payload->'status_counts' AS status_counts,r.payload->'asr_coverage' AS asr_coverage,
                 r.payload->>'generated_at' AS generated_at,r.payload->>'code_version' AS code_version,
                 r.payload->>'registry_version' AS registry_version,
@@ -256,6 +344,23 @@ class Repository:
         with self._connect() as db:
             row = db.execute('SELECT snapshot FROM comparisons WHERE id=%s', (comparison_id,)).fetchone()
             return row['snapshot'] if row else None
+
+    def comparison_for_run(self, run_id):
+        with self._connect() as db:
+            row = db.execute("""
+                SELECT snapshot FROM comparisons
+                WHERE snapshot->>'status' IN ('computed', 'partial')
+                  AND jsonb_array_length(snapshot->'cohort') >= 2
+                  AND snapshot->'cohort' @> %s
+                ORDER BY jsonb_array_length(snapshot->'cohort') DESC, created_at DESC, id DESC
+                LIMIT 1
+                """, (_json([{'run_id': run_id}]),)).fetchone()
+            return row['snapshot'] if row else None
+
+    def run_titles(self, run_ids):
+        with self._connect() as db:
+            rows = db.execute('SELECT id,title FROM runs WHERE id=ANY(%s) AND title IS NOT NULL', (run_ids,)).fetchall()
+            return {row['id']: row['title'] for row in rows}
 
     def list_comparisons(self, limit=50, offset=0):
         if not 1 <= limit <= 500 or offset < 0:

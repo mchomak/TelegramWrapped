@@ -76,16 +76,22 @@ class QuantitativeMetricsTests(unittest.TestCase):
         self.assertEqual(result["a6"].value["observed_days"], 1)
         self.assertEqual(result["a6"].value["messages_per_covered_day"], 3.0)
         self.assertEqual(result["a6"].value["messages_per_active_day"], 3.0)
+        self.assertEqual(result["a6"].value["by_actor"]["A"]["messages_per_active_day"], 2.0)
+        self.assertEqual(result["a6"].value["by_actor"]["unknown"]["messages_per_active_day"], 0.0)
         self.assertEqual(result["a7"].value["by_type"]["voice_message"], 1)
+        self.assertEqual(result["a7"].value["by_actor"]["B"], {"text": 1})
         self.assertEqual(result["a8"].value["written_words"], 3)
         self.assertEqual(result["a8"].value["spoken_words"], 2)
         self.assertEqual(result["a8"].value["written_fraction"], 3 / 5)
         self.assertEqual(result["a8"].value["spoken_fraction"], 2 / 5)
+        self.assertEqual(result["a8"].value["by_actor"]["A"], {"written_words": 1, "spoken_words": 2})
         self.assertEqual(result["a9"].value["leaders"], ["A"])
         self.assertEqual(result["a9"].value["words"], 3)
         self.assertEqual(result["a9"].value["by_actor"], {"A": 3, "B": 1})
         self.assertEqual(result["a9"].value["unknown_author_words"], 1)
         self.assertEqual(result["a10"].value, 1)
+        self.assertEqual(result["a10"].details["period_days"], 396)
+        self.assertEqual(result["a10"].details["active_fraction"], 1 / 396)
         self.assertEqual(result["a1"].status, MetricStatus.PARTIAL)
 
     def test_b_metrics_apply_local_time_and_preserve_ties(self):
@@ -117,6 +123,9 @@ class QuantitativeMetricsTests(unittest.TestCase):
         self.assertEqual(result["b12"].value["calendar"]["2025-12-03"], 0)
         self.assertEqual(result["b12"].value["zero_days_included"], True)
         self.assertEqual(result["b14"].value["count"], 1)
+        self.assertEqual(result["b14"].value["peak_windows"][0], {
+            "start_at": "2025-12-01T00:00:00+03:00", "end_at": "2025-12-01T01:00:00+03:00",
+        })
         self.assertEqual(len(result["b14"].evidence), 4)
 
     def test_b3_b5_b11_b13_have_exact_calendar_aggregates(self):
@@ -339,8 +348,9 @@ class QuantitativeMetricsTests(unittest.TestCase):
 
     def test_rolling_peak_handles_dense_ties_without_duplicate_evidence(self):
         data = tuple(message(i, "A", (datetime(2025, 12, 1, 10, 0, tzinfo=MOSCOW) + timedelta(seconds=i)).isoformat()) for i in range(2000))
-        peak, evidence = _rolling_peak(data, MOSCOW, 3600)
+        peak, evidence, starts = _rolling_peak(data, MOSCOW, 3600)
         self.assertEqual(peak, len(data))
+        self.assertEqual(starts, (data[0].timestamp,))
         self.assertEqual(len(evidence), len(data))
         self.assertEqual(len({item.key for item in evidence}), len(data))
 

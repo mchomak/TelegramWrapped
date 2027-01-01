@@ -2863,116 +2863,8 @@
       ],
       "details": {}
     },
-    "i17": {
-      "metric_id": "i17",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i18": {
-      "metric_id": "i18",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i19": {
-      "metric_id": "i19",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
     "i2": {
       "metric_id": "i2",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i20": {
-      "metric_id": "i20",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i21": {
-      "metric_id": "i21",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i22": {
-      "metric_id": "i22",
       "value": null,
       "units": "unknown",
       "status": "deferred",
@@ -3069,42 +2961,6 @@
     },
     "i4": {
       "metric_id": "i4",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i5": {
-      "metric_id": "i5",
-      "value": null,
-      "units": "unknown",
-      "status": "deferred",
-      "method_version": "registry-1.0",
-      "scope": {
-        "level": 3
-      },
-      "numerator": null,
-      "denominator": null,
-      "evidence": [],
-      "coverage": null,
-      "warnings": [
-        "This metric belongs to a deferred analytics level."
-      ],
-      "details": {}
-    },
-    "i6": {
-      "metric_id": "i6",
       "value": null,
       "units": "unknown",
       "status": "deferred",

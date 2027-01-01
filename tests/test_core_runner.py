@@ -1,4 +1,4 @@
-﻿from telegram_wrapped.analytics.context import AnalysisContext
+from telegram_wrapped.analytics.context import AnalysisContext
 from telegram_wrapped.analytics.models import AnalysisConfig
 from telegram_wrapped.analytics.registry import compute_all
 from telegram_wrapped.core.runner import run_analysis
@@ -17,7 +17,7 @@ def test_one_group_failure_is_isolated(monkeypatch):
     groups[0] = broken
     monkeypatch.setattr(registry, '_GROUPS', tuple(groups))
     results = run_analysis([], AnalysisConfig(owner_id='synthetic'))
-    assert len(results) == 142
+    assert len(results) == 134
     assert results['a1'].status == 'error'
     assert results['d1'].status != 'error'
     assert results['j1'].status == 'deferred'

@@ -1,4 +1,4 @@
-﻿import json
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -93,7 +93,7 @@ class ReportExportTests(unittest.TestCase):
                           timestamp_precision='second', written_text='secretmarker secretmarker')
         metrics = compute_all(AnalysisContext.from_messages([message]))
         result = render_json({'metrics': metrics, 'participants': ['NAME_MARKER']}, share=True)
-        self.assertEqual(len(json.loads(result)['metrics']), 142)
+        self.assertEqual(len(json.loads(result)['metrics']), 134)
         for marker in ('ACCOUNT_MARKER', 'CHAT_MARKER', 'ACTOR_MARKER', 'secretmarker', 'NAME_MARKER'):
             self.assertNotIn(marker, result)
 

@@ -1,4 +1,4 @@
-﻿"""Loopback-only local interface for inspecting synthetic or owner-selected exports."""
+"""Loopback-only local interface for inspecting synthetic or owner-selected exports."""
 from __future__ import annotations
 
 import argparse
@@ -32,18 +32,22 @@ from .core.cache import cache_fingerprint, code_version, load_cached_metrics, sa
 from .core.dictionaries import load_lexical_options
 from .core.source_candidates import find_candidates as discover_candidates
 from .core.catalog import load_catalog, load_documents
-from .core.sources import inspect_source, load_messages, load_pair, _read, _timestamp, _date
+from .core.sources import inspect_source, load_messages, load_pair, _read, _timestamp, _date, _message_type
 from .core.runner import run_analysis
 from .core.slices import calculate_slices
 from .core.coverage import asr_coverage
 from .core.storage import import_source
-from .core.media import resolve_media
+from .core.media import original_media_hashes, resolve_media, with_original_media_hashes
 from .core.manifest import Source, Decision, Manifest
-from .report_export import write_exports
+from .report_export import render_history_json, write_exports
 
 _UI = Path(__file__).with_name('ui')
 _PROJECT = Path(__file__).resolve().parents[2]
 _MEDIA_TYPES = {'.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.webm': 'video/webm', '.gif': 'image/gif', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+_MEDIA_TYPES['.tgs'] = 'application/x-tgsticker'
+_GALLERY_EVIDENCE = {'e1': 'e1', 'e6': 'e6', 'e8': 'e6', 'e10': 'e11', 'e11': 'e11', 'e12': 'e11', 'e13': 'e13'}
+_GALLERY_PAGE = 10
+_GALLERY_QUERY_BATCH = 200
 
 
 def _safe_job_error(exc):
@@ -267,6 +271,7 @@ def _calculate_in_process(connection, path, pair_path, source, pair_source, chat
         expected = {source['sha256']} | ({pair_source['sha256']} if pair_path else set())
         if any(not expected.issubset(set(message.source_refs)) for message in messages):
             raise ValueError('source changed')
+        messages = with_original_media_hashes(messages, settings['media_hashes'])
         results = run_analysis(messages, config, lexical_options=_decode_lexical(settings['lexical_options']))
         connection.send(('ok', {key: _jsonable(value) for key, value in results.items()}))
     except Exception:
@@ -302,6 +307,7 @@ class LocalApplication:
         self.result = None
         self.current_run = None
         self.semantic_base = None
+        self.saved_run_layers = (None, None, None)
         self.semantic_selected = None
         self.semantic_notice = ''
         self.job = {'phase': 'idle'}
@@ -517,9 +523,75 @@ class LocalApplication:
             return {'error': 'Не удалось сохранить отчёт в выбранную папку.'}
         return {'files': [path.name for path in files], 'folder': folder, 'share': share}
 
+    def export_history(self, data, *, active_only=False):
+        if not self.repository:
+            return {'error': 'Полный JSON истории доступен в PostgreSQL.'}
+        ids = data.get('run_ids', [])
+        if (not isinstance(ids, list)
+                or any(not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{32}', value) for value in ids)
+                or len(set(ids)) != len(ids)):
+            return {'error': 'Проверьте выбранные расчёты.'}
+        if active_only:
+            with self.lock:
+                active = (self.current_run or {}).get('run_id')
+            if not active or ids != [active]:
+                return {'error': 'Откройте сохранённый расчёт для экспорта.'}
+
+        def pages(list_rows, **filters):
+            page_size = 100
+            offset = 0
+            while True:
+                rows = list_rows(limit=page_size, offset=offset, **filters)
+                yield from rows
+                if len(rows) < page_size:
+                    break
+                offset += page_size
+
+        if not ids:
+            ids = [item['id'] for item in pages(self.repository.list_runs, status='completed')]
+        if not ids:
+            return {'error': 'Завершённых расчётов пока нет.'}
+
+        from .core import semantic_jobs
+        from .core.semantic_ui import overlay, project_calendar
+        from .core.comparison import project_metrics
+        runs = []
+        attached = {}
+        for run_id in ids:
+            run = self.repository.get_run(run_id)
+            if run is None or run.get('run_status') != 'completed':
+                return {'error': 'Один из выбранных расчётов недоступен или не завершён.'}
+            revisions = semantic_jobs.history(self.repository, run_id)
+            calendar = self.repository.get_calendar(run_id)
+            comparison = self.repository.comparison_for_run(run_id)
+            if comparison:
+                attached[comparison['id']] = comparison
+            current = project_metrics(project_calendar(overlay(run, revisions), calendar), comparison)
+            current['semantic_revision_history'] = [
+                {key: revision[key] for key in (
+                    'id', 'run_id', 'status', 'metrics', 'stage', 'model', 'created_at', 'updated_at', 'error',
+                ) if key in revision}
+                for revision in revisions
+            ]
+            current['calendar'] = calendar
+            runs.append(current)
+
+        comparisons = list(attached.values())
+        included = set(ids)
+        for item in pages(self.repository.list_comparisons):
+            if item['id'] in attached:
+                continue
+            snapshot = self.repository.get_comparison(item['id'])
+            if snapshot is None:
+                continue
+            used = {row.get('run_id') for group in ('cohort', 'exclusions') for row in snapshot.get(group, [])}
+            if used and used <= included:
+                comparisons.append(snapshot)
+        return {'report': render_history_json(runs, comparisons, self.catalog)}
+
     def draft(self, data):
         action = data.get('action')
-        if action not in ('get', 'add', 'remove', 'move', 'note'):
+        if action not in ('get', 'add', 'remove', 'move', 'note', 'favorite'):
             return {'error': 'Неизвестное действие с черновиком.'}
         with self.lock:
             run = self.current_run
@@ -531,6 +603,8 @@ class LocalApplication:
             if not isinstance(namespace, str) or not re.fullmatch(r'[0-9a-f]{64}', namespace):
                 return {'error': 'Неизвестен отпечаток источника; черновик без него открыть нельзя.'}
             key = hashlib.sha256(json.dumps([namespace, chat], ensure_ascii=False).encode('utf-8')).hexdigest()
+            if 'scope' in data and data['scope'] != key:
+                return {'error': 'Расчёт сменился. Откройте нужный чат и повторите действие.'}
             folder = Path(os.environ.get('TW_DRAFTS_DIR') or (Path(os.environ['TW_DATA_DIR']) / 'drafts' if os.environ.get('TW_DATA_DIR') else _PROJECT / 'data_local' / 'drafts'))
             target = folder / (key + '.json')
             legacy = folder / (hashlib.sha256(json.dumps([None, chat], ensure_ascii=False).encode('utf-8')).hexdigest() + '.json')
@@ -540,7 +614,7 @@ class LocalApplication:
                     raise ValueError('unsafe draft directory')
                 if legacy.exists() or legacy.is_symlink():
                     return {'error': 'Обнаружен старый черновик без идентификатора источника. Он сохранён в data_local/drafts; автоматическое сопоставление отключено.'}
-                items = []
+                items, favorites = [], []
                 if target.exists() or target.is_symlink():
                     info = target.lstat()
                     if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
@@ -549,16 +623,32 @@ class LocalApplication:
                     if saved.get('schema_version') != 2 or saved.get('chat_id') != chat or saved.get('source_sha256') != namespace or not isinstance(saved.get('items'), list):
                         raise ValueError('unrecognised draft file')
                     items = saved['items']
+                    favorites = saved.get('favorites', [])
                     if not all(isinstance(item, dict) and item.get('metric_id') in METRIC_DEFINITIONS and isinstance(item.get('note'), str) for item in items):
                         raise ValueError('invalid draft items')
+                    if not isinstance(favorites, list) or any(not isinstance(item, str) or item not in METRIC_DEFINITIONS for item in favorites):
+                        raise ValueError('invalid favorites')
+                result = {'items': items, 'favorites': favorites, 'scope': key}
                 if action == 'get':
-                    return {'items': items}
+                    return result
                 metric_id = data.get('metric_id')
+                if not isinstance(metric_id, str):
+                    return {'error': 'Показатель отсутствует в текущем результате.'}
                 metric = run.get('metrics', {}).get(metric_id)
                 if metric_id not in METRIC_DEFINITIONS or not isinstance(metric, dict):
                     return {'error': 'Показатель отсутствует в текущем результате.'}
                 index = next((i for i, item in enumerate(items) if item['metric_id'] == metric_id), None)
-                if action == 'add':
+                if action == 'favorite':
+                    selected = data.get('selected')
+                    if type(selected) is not bool:
+                        return {'error': 'Укажите, нужно ли сохранить показатель в избранном.'}
+                    if selected and metric_id not in favorites:
+                        if metric.get('status') not in ('computed', 'partial'):
+                            return {'error': 'Добавить можно только вычисленный или частичный показатель.'}
+                        favorites.append(metric_id)
+                    elif not selected and metric_id in favorites:
+                        favorites.remove(metric_id)
+                elif action == 'add':
                     if metric.get('status') not in ('computed', 'partial'):
                         return {'error': 'Добавить можно только вычисленный или частичный показатель.'}
                     if index is None:
@@ -582,7 +672,8 @@ class LocalApplication:
                 with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=folder, delete=False) as stream:
                     temporary = Path(stream.name)
                     try:
-                        json.dump({'schema_version': 2, 'source_sha256': namespace, 'chat_id': chat, 'items': items}, stream, ensure_ascii=False)
+                        json.dump({'schema_version': 2, 'source_sha256': namespace, 'chat_id': chat,
+                                   'items': items, 'favorites': favorites}, stream, ensure_ascii=False)
                         stream.flush()
                         os.fsync(stream.fileno())
                     except BaseException:
@@ -595,7 +686,7 @@ class LocalApplication:
                         os.link(temporary, target)
                 finally:
                     temporary.unlink(missing_ok=True)
-                return {'items': items}
+                return result
             except (OSError, ValueError, TypeError, AttributeError):
                 return {'error': 'Не удалось прочитать или сохранить локальный черновик.'}
 
@@ -674,23 +765,33 @@ class LocalApplication:
         unavailable = {'ready': False, 'reason': 'storage_unavailable', 'models': {}, 'overrides': {}, 'default': None}
         if not self.repository:
             return {'readiness': unavailable, 'history': [], 'notice': self.semantic_notice}
+        ready = unavailable
+        try:
+            ready = semantic_jobs.readiness(self.repository)
+            from .core.semantic_ui import benchmark_profiles
+            ready['benchmarks'] = benchmark_profiles(ready.get('models', {}), _PROJECT / 'docs' / 'semantic' / 'benchmark-results-v1.json')
+        except Exception:
+            pass
         try:
             with self.lock:
                 base = self.semantic_base
                 selected = self.semantic_selected
                 run_id = (base or self.current_run or {}).get('run_id')
-            ready = semantic_jobs.readiness(self.repository)
-            from .core.semantic_ui import benchmark_profiles
-            ready['benchmarks'] = benchmark_profiles(ready.get('models', {}), _PROJECT / 'docs' / 'semantic' / 'benchmark-results-v1.json')
+                layers = self.saved_run_layers
             revisions = semantic_jobs.history(self.repository, run_id) if run_id else []
             if base:
-                from .core.semantic_ui import overlay
+                from .core.semantic_ui import overlay, project_calendar
+                from .core.comparison import project_metrics
                 visible = revisions
                 if selected:
                     visible = [r for r in revisions if r['id'] == selected]
                 run = overlay(base, visible)
+                if layers[0] == run_id:
+                    run = project_metrics(project_calendar(run, layers[1]), layers[2])
                 with self.lock:
-                    if self.semantic_base is base and self.semantic_selected == selected and self.current_run and self.current_run.get('run_id') == run_id:
+                    if (self.semantic_base is base and self.semantic_selected == selected
+                            and self.saved_run_layers is layers and self.current_run
+                            and self.current_run.get('run_id') == run_id):
                         previous = self.current_run
                         self.current_run = run
                         self.media_tokens = {token: (entry[0], entry[1], run if entry[2] is previous else entry[2]) for token, entry in self.media_tokens.items()}
@@ -703,6 +804,7 @@ class LocalApplication:
                 item = {k: v for k, v in revision.items() if k not in ('metrics', 'snapshot')}
                 snapshot = revision.get('snapshot', {})
                 item['snapshot'] = {k: snapshot.get(k, {}) for k in ('stages', 'assignments', 'versions')}
+                item['snapshot']['kind'] = snapshot.get('kind')
                 item['snapshot']['profiles'] = {ident: {k: v for k, v in profile.items() if k in semantic_jobs.PUBLIC_PROFILE}
                                                 for ident, profile in snapshot.get('profiles', {}).items() if isinstance(profile, dict)}
                 projected.append(item)
@@ -754,6 +856,9 @@ class LocalApplication:
         ids = data.get('run_ids')
         if not isinstance(ids, list) or not 2 <= len(ids) <= 100 or any(not isinstance(x, str) or not re.fullmatch(r'[0-9a-f]{32}', x) for x in ids) or len(set(ids)) != len(ids):
             return {'error': 'Выберите от двух разных результатов.'}
+        observed = data.get('observed', False)
+        if type(observed) is not bool:
+            return {'error': 'Проверьте режим покрытия для сравнения.'}
         mappings, rules = data.get('friend_mappings', {}), data.get('rules', {})
         if not isinstance(mappings, dict) or any(key not in ids or not isinstance(value, dict) or value.get('confirmed') is not True or not isinstance(value.get('key'), str) or not re.fullmatch(r'[A-Za-z0-9_:-]{1,128}', value['key']) for key, value in mappings.items()):
             return {'error': 'Подтвердите каждый идентификатор друга.'}
@@ -775,16 +880,42 @@ class LocalApplication:
             except Exception:
                 pass
             if run_id in mappings:
-                if not isinstance(run.get('account_namespace'), str) or not mappings[run_id]['key'].startswith(run['account_namespace'] + ':'):
-                    return {'error': 'Ключ друга должен начинаться с пространства аккаунта и двоеточия.'}
-                entry.update(friend_key=mappings[run_id]['key'], friend_key_confirmed=True)
+                namespace = run.get('account_namespace')
+                if not isinstance(namespace, str) or not namespace:
+                    return {'error': 'Для подтверждения собеседника нужно пространство аккаунта.'}
+                key = mappings[run_id]['key']
+                prefix = namespace + ':'
+                if ':' not in key:
+                    key = prefix + key
+                if not key.startswith(prefix) or not re.fullmatch(r'[A-Za-z0-9_:-]{1,128}', key):
+                    return {'error': 'Укажите стабильный ID собеседника или ключ из пространства этого аккаунта.'}
+                entry.update(friend_key=key, friend_key_confirmed=True)
             entries.append(entry)
         from .core.comparison import compute_comparison
-        snapshot = compute_comparison(entries, rules)
+        snapshot = compute_comparison(entries, rules, observed=observed)
         self.repository.save_comparison(snapshot)
+        with self.lock:
+            layers = self.saved_run_layers
+        if any(row['run_id'] == layers[0] for row in snapshot['cohort']):
+            current_comparison = self.repository.comparison_for_run(layers[0])
+            with self.lock:
+                if self.saved_run_layers is layers:
+                    self.saved_run_layers = (layers[0], layers[1], current_comparison)
         return {'snapshot': snapshot}
 
-    def history(self, **filters):
+    def open_comparison(self, data):
+        comparison_id = data.get('id')
+        if not self.repository or not isinstance(comparison_id, str) or not re.fullmatch(r'[0-9a-f]{32}', comparison_id):
+            return {'error': 'Сравнение недоступно.'}
+        snapshot = self.repository.get_comparison(comparison_id)
+        if not snapshot:
+            return {'error': 'Сохранённое сравнение не найдено.'}
+        runs_without_titles = {item['run_id'] for key in ('cohort', 'exclusions')
+                               for item in snapshot.get(key, []) if item.get('run_id') and not item.get('title')}
+        titles = self.repository.run_titles(sorted(runs_without_titles)) if runs_without_titles else {}
+        return {'snapshot': snapshot, 'titles': titles}
+
+    def history(self, *, grouped=False, **filters):
         if self.repository:
             return [{**row, 'modified_at': row['created_at'].isoformat()} for row in self.repository.list_runs(**filters)]
         folder = _PROJECT / 'data_local' / 'runs'
@@ -801,10 +932,31 @@ class LocalApplication:
                     continue
                 if path.resolve().parent != folder.resolve():
                     continue
-                runs.append({'id': match.group(1), 'modified_at': datetime.fromtimestamp(st.st_mtime).astimezone().isoformat()})
-            except OSError:
+                summary = {'id': match.group(1), 'modified_at': datetime.fromtimestamp(st.st_mtime).astimezone().isoformat()}
+                if grouped:
+                    run = json.loads(path.read_text(encoding='utf-8'))
+                    summary.update({field: run.get(field) for field in (
+                        'title', 'chat_id', 'chat_type', 'chat_username', 'owner_id', 'participants',
+                        'mode', 'period_start', 'period_end', 'timezone')})
+                    summary['status'] = 'completed'
+                    summary['message_count'] = run.get('metrics', {}).get('a1', {}).get('value')
+                    source = run.get('source', {})
+                    namespace = source.get('draft_namespace') or source.get('sha256')
+                    summary['_group'] = (run.get('account_namespace'), run.get('chat_id'), namespace) if namespace else None
+                runs.append(summary)
+            except (OSError, ValueError, TypeError, AttributeError):
                 continue
-        return sorted(runs, key=lambda x: x['modified_at'], reverse=True)
+        runs.sort(key=lambda row: row['modified_at'], reverse=True)
+        if not grouped:
+            return runs
+        chats = {}
+        for run in runs:
+            key = run.pop('_group') or (run['id'],)
+            if key in chats:
+                chats[key]['versions'].append(run)
+            else:
+                chats[key] = {**run, 'versions': []}
+        return list(chats.values())
 
     def open_run(self, data):
         run_id = data.get('run_id', '')
@@ -820,6 +972,8 @@ class LocalApplication:
                 raise ValueError('invalid report')
         except (OSError, ValueError, KeyError, TypeError):
             return {'error': 'Проверьте выбранные файлы и повторите попытку.'}
+        calendar = self.repository.get_calendar(run_id) if self.repository else None
+        comparison = self.repository.comparison_for_run(run_id) if self.repository else None
         if not run.get('participants'):
             source = run.get('source', {})
             hashes = [value for value in (source.get('sha256'), source.get('paired_sha256')) if isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value)] if isinstance(source, dict) else []
@@ -856,25 +1010,74 @@ class LocalApplication:
                     self.media_roots = {}
                     self.media_root = None
             self.media_tokens.clear()
-            self.result = {'metrics': metrics, 'catalog': self.catalog, 'mode': run.get('mode'), 'asr_coverage': run.get('asr_coverage'), 'participants': run.get('participants', [])}
+            self.result = {'run_id': run_id if self.repository else None, 'metrics': metrics, 'catalog': self.catalog, 'mode': run.get('mode'), 'asr_coverage': run.get('asr_coverage'), 'participants': run.get('participants', [])}
+            self.result['title'] = run.get('title')
             self.current_run = run
             self.semantic_base = {**run, 'metrics': dict(run['metrics'])}
+            self.saved_run_layers = (run_id, calendar, comparison)
             self.semantic_selected = None
             self.job = {'phase': 'opened'}
         return {'opened': True}
 
+    def calendar(self, data):
+        run_id = data.get('run_id')
+        with self.lock:
+            active_id = (self.current_run or {}).get('run_id')
+        if not self.repository or not active_id or run_id != active_id:
+            return {'error': 'Откройте сохранённый расчёт.'}
+        return {'calendar': self.repository.get_calendar(run_id)}
+
+    def calendar_evidence(self, data):
+        error = {'error': 'Ссылка на доказательство календаря недоступна.'}
+        month, section = data.get('month'), data.get('collection')
+        candidate_index, evidence_index = data.get('candidate_index'), data.get('evidence_index')
+        reference = data.get('reference', 'evidence')
+        if (not isinstance(month, str) or not re.fullmatch(r'\d{4}-(?:0[1-9]|1[0-2])', month)
+                or section not in ('reviewed', 'all_candidates')
+                or type(candidate_index) is not int or candidate_index < 0
+                or reference not in ('anchor', 'evidence')
+                or (reference == 'evidence' and (type(evidence_index) is not int or evidence_index < 0))):
+            return error
+        run_id = data.get('run_id')
+        with self.lock:
+            run = self.current_run
+        if not self.repository or not run_id or not run or run_id != run.get('run_id'):
+            return error
+        try:
+            calendar = self.repository.get_calendar(run_id)
+            if data.get('revision_id') != calendar['revision_id']:
+                return error
+            candidate = calendar['months'][month][section][candidate_index]
+            key = candidate['anchor'] if reference == 'anchor' else candidate['evidence'][evidence_index]
+            if (key['account_id'] != run['account_namespace'] or str(key['chat_id']) != str(run['chat_id'])
+                    or type(key['message_id']) not in (str, int)):
+                return error
+            message = self.repository.get_message(run['source_version_id'], key['message_id'])
+            if message is None:
+                return error
+            with self.lock:
+                if (self.current_run or {}).get('run_id') != run_id:
+                    return error
+                return {'message': self._display_stored_message(message, run)}
+        except (KeyError, IndexError, ValueError, TypeError):
+            return error
+
     def select_media_root(self, data=None):
+        with self.lock:
+            run = self.current_run
         root = os.environ.get('TW_IMPORT_ROOT')
         if root:
             directory = (data or {}).get('directory', '')
             if 'error' in self.browse({'directory': directory}):
-                return {'error': 'Invalid media directory.'}
+                return {'error': 'Папка медиа должна находиться внутри папки импорта.'}
             path = Path(root) / directory
         else:
             path = _pick_folder()
         if not path:
             return {'cancelled': True}
         with self.lock:
+            if self.current_run is not run:
+                return {'error': 'Открытый расчёт изменился. Выберите папку для текущей выгрузки.'}
             self.media_root = Path(path)
             self.media_root_explicit = True
             self.media_tokens.clear()
@@ -882,30 +1085,200 @@ class LocalApplication:
 
     def _media_descriptor(self, raw, source_sha=None):
         relative = raw.get('file') or raw.get('photo')
-        kind = raw.get('media_type') or ('photo' if raw.get('photo') else 'file')
-        result = {'url': None, 'kind': kind, 'reason': 'Медиа недоступно.'}
+        kind = _message_type(raw)
+        source_hashes = (source_sha,) if isinstance(source_sha, str) else source_sha or ()
+        roots = (self.media_root,) if self.media_root_explicit or source_sha is None else tuple(
+            self.media_roots.get(digest) for digest in source_hashes)
+        roots = tuple(dict.fromkeys(root for root in roots if root is not None))
+        original = self._media_file(relative, kind, roots)
+        if kind in ('sticker', 'animation', 'gif') and (
+            original['url'] is None or original.get('mime') in ('video/mp4', 'video/webm', 'application/x-tgsticker')
+        ):
+            thumbnail = self._media_file(raw.get('thumbnail'), kind, roots, image_only=True)
+            if thumbnail['url'] is not None:
+                if original['url'] is None:
+                    return {**thumbnail, 'preview_only': True, 'reason': original['reason']}
+                original['poster_url'] = thumbnail['url']
+        return original
+
+    def _media_file(self, relative, kind, roots, *, image_only=False):
+        result = {'url': None, 'kind': kind, 'reason': 'Путь к медиа отсутствует.'}
         if not isinstance(relative, str) or not relative.strip():
-            result['reason'] = 'Путь к медиа отсутствует.'
             return result
-        if Path(relative).suffix.lower() not in _MEDIA_TYPES:
-            result['reason'] = 'Формат медиа не поддерживается.'
-            return result
-        try:
-            root = self.media_root if self.media_root_explicit or source_sha is None else self.media_roots.get(source_sha)
-            if root is None:
-                result['reason'] = 'Выберите папку архива с медиа.'
-                return result
-            resolve_media(root, relative)
-        except (ValueError, TypeError):
-            result['reason'] = 'Файл отсутствует или путь небезопасен.'
-            return result
-        token = secrets.token_urlsafe(24)
-        self.media_tokens[token] = (root, relative, self.current_run)
-        return {'url': '/api/media/' + token, 'kind': kind, 'reason': None, 'mime': _MEDIA_TYPES[Path(relative).suffix.lower()]}
+        mime = _MEDIA_TYPES.get(Path(relative).suffix.lower())
+        if mime is None or (image_only and not mime.startswith('image/')):
+            return {**result, 'reason': 'Формат медиа не поддерживается.'}
+        if not roots:
+            return {**result, 'reason': 'Выберите папку архива с медиа.'}
+        for root in roots:
+            try:
+                path = resolve_media(root, relative)
+                if mime == 'application/x-tgsticker' and path.stat().st_size > 128 * 1024:
+                    return {**result, 'reason': 'Файл TGS слишком большой для просмотра.'}
+            except (ValueError, TypeError, OSError):
+                continue
+            token = secrets.token_urlsafe(24)
+            self.media_tokens[token] = (root, relative, self.current_run)
+            return {'url': '/api/media/' + token, 'kind': kind, 'reason': None, 'mime': mime}
+        return {**result, 'reason': 'Файл отсутствует или путь небезопасен.'}
+
+    def _add_message_media(self, displayed, raw, source_hashes):
+        if raw.get('file') or raw.get('photo'):
+            displayed['media'] = self._media_descriptor(raw, source_hashes)
+        parts = raw.get('text_entities')
+        if isinstance(parts, list) and all(isinstance(part, dict) and isinstance(part.get('text'), str) for part in parts):
+            if ''.join(part['text'] for part in parts) == displayed['text'] and any(part.get('type') == 'custom_emoji' for part in parts):
+                displayed['text_parts'] = [
+                    {'text': part['text'], **({'media': self._media_descriptor(
+                        {'file': part.get('document_id'), 'media_type': 'custom_emoji'}, source_hashes)}
+                        if part.get('type') == 'custom_emoji' else {})}
+                    for part in parts
+                ]
+        raw_reactions = (item for item in raw.get('reactions') or [] if isinstance(item, dict))
+        for original, display in zip(raw_reactions, displayed['reactions']):
+            if original.get('document_id'):
+                display['media'] = self._media_descriptor(
+                    {'file': original['document_id'], 'media_type': 'custom_emoji'}, source_hashes)
+
+    def _gallery_rows(self, run, message_ids, database):
+        if self.repository:
+            rows = self.repository.get_media_messages(run['source_version_id'], message_ids)
+            return {row['message_id']: (row['raw'], tuple(row['source_refs'] or ())) for row in rows}
+        source = run['source']
+        hashes = tuple(digest for digest in (source.get('sha256'), source.get('paired_sha256')) if digest)
+        ids = ','.join('?' for _ in message_ids)
+        sources = ','.join('?' for _ in hashes)
+        rows = database.execute(f'''SELECT m.message_id, m.raw_json, s.sha256 FROM messages m
+            JOIN sources s ON s.id=m.source_id
+            WHERE s.chat_id=? AND s.account_id='' AND s.sha256 IN ({sources}) AND m.message_id IN ({ids})
+            ORDER BY s.id''', (str(run['chat_id']), *hashes, *message_ids))
+        indexed = {}
+        for message_id, raw_json, digest in rows:
+            if message_id not in indexed:
+                indexed[message_id] = (json.loads(raw_json), [])
+            indexed[message_id][1].append(digest)
+        return indexed
 
     @staticmethod
-    def _display_message(row, zone):
-        raw = json.loads(row['raw_json'])
+    def _gallery_candidates(kind, raw):
+        if kind == 'e1':
+            for reaction in raw.get('reactions') or ():
+                if isinstance(reaction, dict) and reaction.get('document_id'):
+                    yield {'file': reaction['document_id'], 'media_type': 'custom_emoji'}, 'Реакция'
+        elif kind == 'e6':
+            for part in raw.get('text_entities') or ():
+                if isinstance(part, dict) and part.get('type') == 'custom_emoji' and part.get('document_id'):
+                    yield {'file': part['document_id'], 'media_type': 'custom_emoji'}, part.get('text') or 'Эмодзи'
+        elif _message_type(raw) in (('sticker',) if kind == 'e11' else ('animation', 'gif')):
+            yield raw, raw.get('sticker_emoji') or ('Стикер' if kind == 'e11' else 'GIF')
+
+    def _gallery_page(self, run, metric_id, refs, offset, database, actor_id=None):
+        items = []
+        seen = set()
+        missing = 0
+        accounts = (run.get('account_namespace'),) if self.repository else (None, '')
+        for start in range(0, len(refs), _GALLERY_QUERY_BATCH):
+            positions = []
+            batch = refs[start:start + _GALLERY_QUERY_BATCH]
+            for position, ref in enumerate(batch, start):
+                key = ref.get('key', ref) if isinstance(ref, dict) else None
+                if isinstance(key, dict) and str(key.get('chat_id')) == str(run['chat_id']) and key.get('account_id') in accounts:
+                    message_id = key.get('message_id')
+                    if type(message_id) in (str, int):
+                        positions.append((position, str(message_id)))
+            if not positions:
+                continue
+            rows = self._gallery_rows(run, tuple(dict.fromkeys(mid for _, mid in positions)), database)
+            for position, message_id in positions:
+                if message_id not in rows:
+                    continue
+                raw, hashes = rows[message_id]
+                if actor_id is not None and str(raw.get('from_id') or 'unknown') != actor_id:
+                    continue
+                for candidate, label in self._gallery_candidates(metric_id, raw or {}):
+                    raw_path = candidate.get('file')
+                    if not isinstance(raw_path, str):
+                        continue
+                    file_key = raw_path.strip().replace('\\', '/')
+                    if file_key in seen:
+                        continue
+                    # The cursor follows distinct files, including several from one message.
+                    candidate_offset = len(seen)
+                    seen.add(file_key)
+                    if candidate_offset < offset:
+                        continue
+                    media = self._media_descriptor(candidate, hashes)
+                    if media['url']:
+                        if len(items) == _GALLERY_PAGE:
+                            return {'items': items, 'metric_id': metric_id, 'next_offset': candidate_offset, 'missing': missing}
+                        items.append({'media': media, 'label': label, 'evidence_offset': position})
+                    else:
+                        missing += 1
+        return {'items': items, 'metric_id': metric_id, 'next_offset': None, 'missing': missing}
+
+    def _ranked_media_page(self, run, metric_id, offset, database, actor_id=None):
+        metric = run['metrics'].get(metric_id, {})
+        value, details = metric.get('value') or {}, metric.get('details', {})
+        if actor_id is None:
+            top, keys = value.get('top', []), details.get('preview_keys', [])
+        else:
+            top = value.get('by_actor', {}).get(actor_id, {}).get('top', [])
+            keys = details.get('preview_keys_by_actor', {}).get(actor_id, [])
+        end = min(offset + _GALLERY_PAGE, len(keys))
+        accounts = (run.get('account_namespace'),) if self.repository else (None, '')
+        positions = {}
+        for index, ref in enumerate(metric.get('evidence', [])):
+            key = ref.get('key', ref)
+            if str(key.get('chat_id')) == str(run['chat_id']) and key.get('account_id') in accounts:
+                positions.setdefault(str(key['message_id']), index)
+        page_keys = [str(key['message_id']) for key in keys[offset:end]]
+        allowed = tuple(message_id for message_id in page_keys if message_id in positions)
+        rows = self._gallery_rows(run, allowed, database) if allowed else {}
+        items = []
+        for rank, message_id in enumerate(page_keys, offset):
+            raw, hashes = rows.get(message_id, ({}, ()))
+            if actor_id is not None and str(raw.get('from_id') or 'unknown') != actor_id:
+                raw = {}
+            media = self._media_descriptor(raw, hashes) if raw else {'url': None}
+            label = raw.get('sticker_emoji') or ('Стикер' if metric_id == 'e10' else 'GIF')
+            items.append({'media': media, 'label': label, 'count': top[rank]['count'],
+                          'rank': rank + 1, 'evidence_offset': positions.get(message_id) if raw else None})
+        return {'items': items, 'metric_id': metric_id, 'next_offset': end if end < len(keys) else None,
+                'missing': sum(not item['media']['url'] for item in items)}
+
+    def media_gallery(self, data):
+        selector = data.get('metric_id')
+        metric_id = _GALLERY_EVIDENCE.get(selector) if isinstance(selector, str) else None
+        offset = data.get('offset', 0)
+        ranked = data.get('ranked', False)
+        actor_id = data.get('actor_id')
+        if (metric_id is None or type(offset) is not int or offset < 0 or type(ranked) is not bool
+            or ((ranked or actor_id is not None) and selector not in ('e10', 'e13'))
+            or (actor_id is not None and (not isinstance(actor_id, str) or not 1 <= len(actor_id) <= 128))):
+
+            return {'error': 'Некорректный запрос медиа.'}
+        with self.lock:
+            run = self.current_run
+            if not run:
+                return {'error': 'Сначала откройте результат чата.'}
+            refs = run['metrics'].get(metric_id, {}).get('evidence', [])
+            def read_page(database):
+                if ranked:
+                    return self._ranked_media_page(run, selector, offset, database, actor_id)
+                return self._gallery_page(run, metric_id, refs, offset, database, actor_id)
+            try:
+                if self.repository:
+                    return read_page(None)
+                database = _PROJECT / 'data_local' / 'core.sqlite3'
+                with closing(sqlite3.connect(f'{database.as_uri()}?mode=ro', uri=True)) as db:
+                    return read_page(db)
+            except (OSError, sqlite3.Error, ValueError, TypeError, KeyError):
+                return {'error': 'Не удалось прочитать медиа из локальной базы.'}
+
+    @staticmethod
+    def _display_message(row, zone, raw=None):
+        if raw is None:
+            raw = json.loads(row['raw_json'])
         text = raw.get('text', '')
         if isinstance(text, list):
             text = ''.join(part if isinstance(part, str) else part.get('text', '')
@@ -932,6 +1305,24 @@ class LocalApplication:
                 'author': raw.get('from'), 'author_id': raw.get('from_id'), 'text': text,
                 'spoken_text': spoken, 'reply_to_message_id': raw.get('reply_to_message_id'),
                 'reactions': reactions}
+
+    def _display_stored_message(self, message, run):
+        raw = message.metadata.get('telegram_raw')
+        timestamp = message.timestamp.isoformat() if message.timestamp else None
+        if isinstance(raw, dict):
+            displayed = self._display_message(
+                {'message_id': str(message.key.message_id), 'timestamp': timestamp},
+                ZoneInfo(run.get('timezone') or 'UTC'), raw)
+            self._add_message_media(displayed, raw, message.source_refs)
+        else:
+            displayed = {'message_id': str(message.key.message_id), 'date': None, 'date_unixtime': None,
+            'timestamp': message.timestamp.isoformat() if message.timestamp else None,
+            'author': message.actor_name, 'author_id': message.actor_id, 'text': message.written_text,
+            'spoken_text': message.spoken_text or None,
+            'reply_to_message_id': message.reply_to.message_id if message.reply_to else None,
+            'reactions': [{'emoji': r.emoji, 'count': r.snapshot_count, 'recent_events': []} for r in message.reactions],
+            'media': self._media_descriptor({'file': message.media_path, 'media_type': message.media_type}, message.source_refs or None) if message.media_path else None}
+        return displayed
 
     def comparison_evidence(self, data):
         error = {'error': 'Ссылка на доказательство недоступна.'}
@@ -990,14 +1381,8 @@ class LocalApplication:
                 message = self.repository.get_message(run['source_version_id'], msg_id)
                 if message is None:
                     return {'error': 'Сообщение отсутствует в версии источника.'}
-                displayed = {'message_id': str(message.key.message_id), 'date': None, 'date_unixtime': None,
-                    'timestamp': message.timestamp.isoformat() if message.timestamp else None,
-                    'author': message.actor_name, 'author_id': message.actor_id, 'text': message.written_text,
-                    'spoken_text': message.spoken_text or None,
-                    'reply_to_message_id': message.reply_to.message_id if message.reply_to else None,
-                    'reactions': [{'emoji': r.emoji, 'count': r.snapshot_count, 'recent_events': []} for r in message.reactions],
-                    'media': self._media_descriptor({'file': message.media_path}) if message.media_path else None}
-                return {'metric_id': metric_id, 'offset': offset, 'total': total, 'message': displayed, 'previous': None, 'following': None}
+                return {'metric_id': metric_id, 'offset': offset, 'total': total,
+                        'message': self._display_stored_message(message, run), 'previous': None, 'following': None}
             except (KeyError, ValueError, TypeError):
                 return {'error': '\u0414\u0430\u043d\u043d\u044b\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b.'}
         source = run.get('source', {})
@@ -1044,8 +1429,10 @@ class LocalApplication:
                 previous = following = None
                 if matching > 0: previous = ordered[matching - 1][3]
                 if matching + 1 < len(ordered): following = ordered[matching + 1][3]
-                message = self._display_message(row, zone)
-                message['media'] = self._media_descriptor(json.loads(row['raw_json']), source_sha)
+                raw = json.loads(row['raw_json'])
+                message = self._display_message(row, zone, raw)
+                self._add_message_media(message, raw,
+                                        (source_sha, *[digest for digest in hashes if digest != source_sha]))
                 return {'metric_id': metric_id, 'offset': offset, 'total': total,
                         'message': message,
                         'previous': self._display_message(previous, zone) if previous else None,
@@ -1284,11 +1671,11 @@ class LocalApplication:
         if self.cancel_event.is_set():
             raise _JobCancelled()
 
-    def _run_isolated(self, path, pair_path, source, pair_source, chat_id, config):
+    def _run_isolated(self, path, pair_path, source, pair_source, chat_id, config, media_hashes):
         settings = {'owner_id': config.owner_id, 'mode': config.mode, 'timezone': config.timezone,
                     'period_start': config.period_start.isoformat(), 'period_end': config.period_end.isoformat(),
                     'chat_id_override': self.chat_id_override, 'analysis_config': _encode_config(config),
-                    'lexical_options': self.dictionary_snapshot['options'] if self.dictionary_snapshot else _encode_lexical(LexicalOptions())}
+                    'media_hashes': media_hashes, 'lexical_options': self.dictionary_snapshot['options'] if self.dictionary_snapshot else _encode_lexical(LexicalOptions())}
         context = multiprocessing.get_context('spawn')
         receiver, sender = context.Pipe(duplex=False)
         process = context.Process(target=_calculate_in_process,
@@ -1350,11 +1737,17 @@ class LocalApplication:
             if inspect_source(path, chat_id_override=self.chat_id_override)['sha256'] != source['sha256'] or (pair_path and inspect_source(pair_path, chat_id_override=self.chat_id_override)['sha256'] != pair_source['sha256']):
                 raise ValueError('Проверьте выбранные файлы и повторите попытку.')
             manifest = {'sources': [{'role': 'selected', 'sha256': source['sha256']}] + ([{'role': 'paired', 'sha256': pair_source['sha256']}] if pair_path else []), 'decisions': {'chat_id_override': self.chat_id_override}}
+            roots = {source['sha256']: Path(path).parent}
+            if pair_path:
+                roots[pair_source['sha256']] = Path(pair_path).parent
+            if self.media_root_explicit:
+                roots = dict.fromkeys(roots, self.media_root)
+            media_hashes = original_media_hashes(messages, roots)
             version = code_version()
             lexical_options = _snapshot_options(self.dictionary_snapshot) if self.dictionary_snapshot else LexicalOptions()
             cache_key = cache_fingerprint(source_manifest=manifest, account_id=None, chat_id=chat_id,
                 config=config, lexical_options=lexical_options, code_version=version, registry_version=version,
-                media_mode='unhashed', media_fingerprints={}, media_inventory_complete=True)
+                media_mode='verified', media_fingerprints=media_hashes, media_inventory_complete=True)
             cache_path = folder / 'cache' / (cache_key + '.json')
             with self.lock:
                 self._check_cancel()
@@ -1363,7 +1756,7 @@ class LocalApplication:
             normalized = None if force else load_cached_metrics(cache_path, cache_key)
             cache_hit = normalized is not None
             if normalized is None:
-                normalized = self._run_isolated(path, pair_path, source, pair_source, chat_id, config)
+                normalized = self._run_isolated(path, pair_path, source, pair_source, chat_id, config, media_hashes)
             for key, value in normalized.items():
                 value['name'] = self.catalog.get(key, {}).get('name', key)
                 value['definition'] = self.catalog.get(key, {}).get('definition')
@@ -1389,11 +1782,13 @@ class LocalApplication:
             declaration = (None if coverage is None else {'start': coverage.start.isoformat() if coverage.start else None,
                 'end': coverage.end.isoformat() if coverage.end else None, 'complete': coverage.complete,
                 'source': coverage.source})
+            selected_chat = next((chat for chat in source['chats'] if chat['id'] == chat_id), {})
             run = {'schema_version': '0.1', 'run_id': run_id, 'generated_at': datetime.now().astimezone().isoformat(),
                    'source': {'sha256': source['sha256'], 'format': source['format'], 'paired_sha256': pair_source['sha256'] if pair_source else None,
                               'draft_namespace': (source['sha256'] if not pair_source or _chat_enriched(source, chat_id) else pair_source['sha256'])},
                    'chat_id': chat_id, 'owner_id': config.owner_id, 'mode': config.mode,
-                   'participants': next((c['participants'] for c in source['chats'] if c['id'] == chat_id), []),
+                   'participants': selected_chat.get('participants', []), 'title': selected_chat.get('name'),
+                   'chat_type': selected_chat.get('type'), 'chat_username': selected_chat.get('username'),
                    'timezone': config.timezone, 'period_start': config.period_start.isoformat(),
                    'period_end': config.period_end.isoformat(), 'metrics': normalized,
                    'normative_documents': self.normative_documents, 'asr_coverage': quality,
@@ -1470,6 +1865,8 @@ class LocalApplication:
             if result:
                 metrics = {}
                 for metric_id, metric in result['metrics'].items():
+                    if metric_id not in METRIC_DEFINITIONS:
+                        continue
                     item = dict(metric)
                     refs = item.pop('evidence', [])
                     item['evidence_count'] = len(refs) if isinstance(refs, list) else 0
@@ -1498,7 +1895,7 @@ def create_server(app, port=8765):
                 return bool(re.fullmatch(r'(?:127\.0\.0\.1|localhost):(?:[1-9][0-9]{0,4})', host)) and int(host.rsplit(':', 1)[1]) <= 65535
             return host in {f'127.0.0.1:{port}', f'localhost:{port}'}
 
-        def _send(self, code, body, mime='application/json; charset=utf-8'):
+        def _send(self, code, body, mime='application/json; charset=utf-8', *, filename=None):
             if isinstance(body, str):
                 body = body.encode('utf-8')
             try:
@@ -1507,6 +1904,8 @@ def create_server(app, port=8765):
                 self.send_header('Content-Length', str(len(body)))
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('X-Content-Type-Options', 'nosniff')
+                if filename:
+                    self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
                 policy = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
                 if os.environ.get('TW_IMPORT_ROOT'):
                     policy += "; connect-src 'self' http://127.0.0.1:8767"
@@ -1533,8 +1932,9 @@ def create_server(app, port=8765):
             if path == '/':
                 html = (_UI / 'index.html').read_text(encoding='utf-8').replace('__SESSION_TOKEN__', app.token)
                 return self._send(200, html, 'text/html; charset=utf-8')
-            if path in ('/app.js', '/metric-presentation.js', '/style.css'):
-                return self._send(200, (_UI / path[1:]).read_bytes(), 'text/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8')
+            if path in ('/app.js', '/metric-presentation.js', '/style.css', '/lottie-light-canvas-5.13.0.min.js', '/LOTTIE_LICENSE.txt'):
+                mime = {'.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain'}[Path(path).suffix]
+                return self._send(200, (_UI / path[1:]).read_bytes(), mime + '; charset=utf-8')
             if path.startswith('/api/media/'):
                 token = path.removeprefix('/api/media/')
                 entry = app.media_tokens.get(token)
@@ -1592,7 +1992,8 @@ def create_server(app, port=8765):
                                    'period_start': params.get('period_start', [None])[0] or None,
                                    'period_end': params.get('period_end', [None])[0] or None,
                                    'sort': params.get('sort', ['newest'])[0]}
-                    return self._send(200, json.dumps({'runs': _jsonable(app.history(**filters))}, ensure_ascii=False))
+                    return self._send(200, json.dumps({'runs': _jsonable(app.history(grouped=app.repository is None, **filters)),
+                                                       'comparison_available': app.repository is not None}, ensure_ascii=False))
                 except Exception:
                     return self._send(503, '{"error":"unavailable"}')
             if path == '/api/candidates':
@@ -1636,8 +2037,7 @@ def create_server(app, port=8765):
                     else:
                         response = {'error': '\u0414\u0430\u043d\u043d\u044b\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b.'}
                 elif self.path == '/api/comparison/open':
-                    comparison_id = data.get('id', '')
-                    response = {'snapshot': app.repository.get_comparison(comparison_id)} if app.repository and isinstance(comparison_id, str) and re.fullmatch(r'[0-9a-f]{32}', comparison_id) else {'error': '\u0414\u0430\u043d\u043d\u044b\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b.'}
+                    response = app.open_comparison(data)
                 elif self.path == '/api/select':
                     response = app.select(data)
                 elif self.path == '/api/media-root':
@@ -1656,8 +2056,20 @@ def create_server(app, port=8765):
                     response = app.clear_pair()
                 elif self.path == '/api/open':
                     response = app.open_run(data)
+                elif self.path == '/api/calendar':
+                    response = app.calendar(data)
+                elif self.path == '/api/calendar/evidence':
+                    response = app.calendar_evidence(data)
+                elif self.path in ('/api/history/export', '/api/run/export'):
+                    active_only = self.path == '/api/run/export'
+                    response = app.export_history(data, active_only=active_only)
+                    if 'report' in response:
+                        return self._send(200, response['report'], filename=(
+                            'telegram-wrapped-chat.json' if active_only else 'telegram-wrapped-history.json'))
                 elif self.path == '/api/evidence':
                     response = app.evidence(data)
+                elif self.path == '/api/media/gallery':
+                    response = app.media_gallery(data)
                 elif self.path == '/api/export':
                     response = app.export(data)
                 elif self.path == '/api/draft':

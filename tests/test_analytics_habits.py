@@ -63,7 +63,10 @@ def test_d1_to_d19_have_manual_expected_values_on_complete_synthetic_chat():
     assert results["d2"].value["eligible_sessions"] == 3
     assert results["d3"].value["median_seconds"] == 12
     assert results["d3"].value["by_kind"]["explicit"]["median_seconds"] == 12
-    assert results["d4"].value == {"fast_count": 1, "eligible_count": 1, "fraction": 1.0, "threshold_seconds": 60}
+    assert results["d4"].value == {
+        "fast_count": 1, "eligible_count": 1, "fraction": 1.0, "threshold_seconds": 60,
+        "by_actor": {"B": {"fast_count": 1, "eligible_count": 1}},
+    }
     assert results["d5"].value["max_seconds"] == 12
     assert results["d5"].value["winners"][0]["target_key"] == first_key
     assert results["d6"].value["maximum_messages"] == 2
@@ -80,6 +83,8 @@ def test_d1_to_d19_have_manual_expected_values_on_complete_synthetic_chat():
     assert results["d9"].value["winners"][0]["message_count"] == 4
     assert results["d10"].value["message_count"] == 4
     assert results["d10"].value["winners"][0]["duration_seconds"] == 13
+    assert results["d10"].value["winners"][0]["start_at"] == complete_fixture()[0].timestamp.isoformat()
+    assert results["d10"].value["winners"][0]["end_at"] == complete_fixture()[3].timestamp.isoformat()
     assert results["d11"].value["by_chat"][":pair"]["longest_streak_days"] == 2
     assert results["d12"].value["max_internal_gap_seconds"] == 86400
     assert results["d12"].value["longest_gap"]["from_key"] == MessageKey(None, "pair", 6)

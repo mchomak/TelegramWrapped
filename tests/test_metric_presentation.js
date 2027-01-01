@@ -1,4 +1,4 @@
-﻿const {test}=require('node:test');
+const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -24,6 +24,19 @@ const api=window.metricPresentation;
 const all=e=>[e,...e.children.flatMap(all)];
 const render=(id,value,status='computed')=>api.renderMetricValue(id,{value,status});
 
+test('actor shares include the unknown sender and record labels use display names',()=>{
+  const options={actorLabel:id=>({user1:'Анна',user2:'Дима',unknown:'Неизвестный автор'})[id],actorIds:['user1','user2']};
+  const shares=api.renderMetricValue('h2',{value:{count:8,by_actor:{user1:4,user2:3,unknown:1}}},options);
+  assert.match(shares.textContent,/Анна450 %/);
+  assert.match(shares.textContent,/Дима337,5 %/);
+  assert.match(shares.textContent,/Неизвестный автор112,5 %/);
+  for(const [id,field] of [['b8','authors'],['c17','actors']]){
+    const record=api.renderMetricValue(id,{value:{[field]:['user2']}},options);
+    assert.match(record.textContent,/Дима/);
+    assert.doesNotMatch(record.textContent,/user2/);
+  }
+});
+
 test('record, distribution and rankings preserve distinct views and page long results',()=>{
   const record=render('b14',{count:37,window_seconds:3600,message_ids:['synthetic-secret']});
   assert.match(record.textContent,/37/);assert.doesNotMatch(record.textContent,/synthetic-secret/);
@@ -32,7 +45,10 @@ test('record, distribution and rankings preserve distinct views and page long re
   assert.match(chart.textContent,/09:00/);assert.ok(all(chart).some(e=>e.className==='metric-distribution'));
   const ranking=render('f1',Array.from({length:25},(_,i)=>({term:`term-${i}`,count:i})));
   assert.match(ranking.textContent,/term-24/);assert.doesNotMatch(ranking.textContent,/term-0/);
-  all(ranking).find(e=>e.tagName==='BUTTON' && e.textContent.startsWith('Показать ещё')).click();assert.match(ranking.textContent,/term-0/);
+  const more=all(ranking).find(e=>e.tagName==='BUTTON' && e.textContent.startsWith('Показать ещё'));
+  assert.equal(all(ranking).filter(e=>e.tagName==='LI').length,10);
+  more.click();assert.equal(all(ranking).filter(e=>e.tagName==='LI').length,20);assert.doesNotMatch(ranking.textContent,/term-0/);
+  more.click();assert.match(ranking.textContent,/term-0/);
   all(ranking).find(e=>e.tagName==='BUTTON' && e.textContent.startsWith('По количеству')).click();assert.match(ranking.textContent,/по возрастанию/);assert.match(ranking.textContent,/term-0/);
 });
 test('partial and missing results are distinct; text is not interpreted as markup',()=>{
@@ -63,7 +79,7 @@ test('context hides global warning and technical section',()=>{
 test('all catalog entries have a readable explanation and deferred entries say so',()=>{
   const catalog=fs.readFileSync(path.join(__dirname,'../METRICS_CATALOG.md'),'utf8');
   const ids=Array.from(catalog.matchAll(/^\|\s*([a-j]\d+)\s*\|/gm),m=>m[1]);
-  assert.equal(ids.length,142);
+  assert.equal(ids.length,134);
   for(const id of ids){const text=api.metricDefinition(id);assert.ok(text,id);assert.doesNotMatch(text,/[×+*/=<>≥≤]|\b(?:N|W|S)\b|[a-z_]{2,}/i,id);}
   assert.match(api.metricDefinition('j1'),/отложен/);
   assert.match(api.metricDefinition('a2'),/общее число сообщений/);
@@ -80,6 +96,8 @@ test('duration, percentages, units and common fields are localized',()=>{
   assert.equal(api.metricPrimitive(0.125,'fraction'),'12,5 %');
   assert.equal(api.unitsLabel('words_per_minute'),'слов в минуту');
   assert.equal(api.mediaLabel('video_message'),'Видеокружок');
+  const media=['gif','animation','file','document','service','video','video_file','unknown'];
+  assert.equal(new Set(media.map(api.mediaLabel)).size,media.length);
   for(const key of ['written_questions','spoken_questions','known_duration_seconds','unknown_duration_count','responding_actor_id'])assert.notEqual(api.metricLabel(key),'Дополнительное поле',key);
   assert.equal(api.metricLabel('unrecognized_field'),'Дополнительное поле');
 });
@@ -103,10 +121,43 @@ test('metric distribution sorts its actual rows without mutating input',()=>{
   button.click();assert.match(body.children[0].textContent,/2026-01/);assert.match(body.children[2].textContent,/Нет данных/);
   assert.deepEqual(value.by_month,{'2026-01':10,'2026-02':2,'2026-03':null});
 });
+test('calendar figures distinguish unknown dates from observed zeroes',()=>{
+  const months=api.renderMetricPlot('by_month',{'2026-01':4,'2026-03':8});
+  const bars=all(months).filter(e=>e.className==='metric-plot-column');
+  assert.deepEqual(bars.map(e=>e.style.gridColumnStart),['1','3']);
+  const days=api.renderMetricPlot('calendar',{'2026-01-01':0,'2026-01-03':2});
+  const cells=all(days).filter(e=>e.className?.startsWith('metric-heatmap-cell'));
+  assert.deepEqual(cells.slice(0,3).map(e=>e.className.split(' ').at(-1)),[
+    'metric-heatmap-0','metric-heatmap-missing','metric-heatmap-4'
+  ]);
+});
+test('composition percentages retain the denominator of small categories',()=>{
+  const series={a:5,b:1,c:1,d:1,e:1,f:1};
+  const chart=api.renderMetricComposition(series);
+  assert.match(chart.textContent,/a50 %5/);
+  assert.match(chart.textContent,/Остальные \(1\)10 %1/);
+  assert.deepEqual(Object.keys(series),['a','b','c','d','e','f']);
+  assert.equal(api.renderMetricComposition({a:5,b:null}),null);
+});
 test('dates and Russian text sort by value; unknown dates stay last',()=>{
   const rows=[[{value:'2026-12-01',type:'date'},{value:'Яна'}],[{value:null,type:'date'},{value:'Борис'}],[{value:'2026-01-01',type:'date'},{value:'Анна'}]];
   const root=api.sortableTable(['Дата','Имя'],rows),buttons=all(root).filter(e=>e.tagName==='BUTTON'),body=all(root).find(e=>e.tagName==='TBODY');
   buttons[0].click();assert.match(body.children[0].textContent,/2026-01-01/);assert.match(body.children[2].textContent,/Нет данных/);
   buttons[0].click();assert.match(body.children[0].textContent,/2026-12-01/);assert.match(body.children[2].textContent,/Нет данных/);
   buttons[1].click();assert.match(body.children[0].textContent,/Анна/);assert.match(body.children[2].textContent,/Яна/);
+});
+
+test('reply and reaction cards label the populations used for participant shares',()=>{
+  const options={actorIds:['A','B'],actorLabel:id=>id};
+  const reactions=api.renderMetricValue('e2',{value:{
+    snapshot_total:20,by_actor_recent_events:{A:2,B:6},unattributed_snapshot_count:12,
+  }},options);
+  assert.match(reactions.textContent,/Всего реакций в снимке20/);
+  assert.match(reactions.textContent,/Доля среди подтверждённыхA225 %B675 %/);
+  assert.match(reactions.textContent,/без подтверждённого автора: 12/);
+  const fast=api.renderMetricValue('d4',{value:{
+    fast_count:6,eligible_count:16,fraction:6/16,threshold_seconds:60,
+    by_actor:{A:{fast_count:3,eligible_count:4},B:{fast_count:3,eligible_count:12}},
+  }},options);
+  assert.match(fast.textContent,/A3 из 475 %50 %B3 из 1225 %50 %/);
 });

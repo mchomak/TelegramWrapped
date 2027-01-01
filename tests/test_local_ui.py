@@ -186,6 +186,10 @@ class LocalServerSecurityTests(unittest.TestCase):
             def get_run(self, run_id):
                 from telegram_wrapped.analytics.registry import METRIC_DEFINITIONS
                 return {'run_id': run_id, 'metrics': {key: {} for key in METRIC_DEFINITIONS}}
+            def get_calendar(self, run_id):
+                return None
+            def comparison_for_run(self, run_id):
+                return None
         self.app.repository = Repository()
         self.assertEqual(self.app.history()[0]['id'], 'a' * 32)
         self.assertTrue(self.app.open_run({'run_id': 'a' * 32})['opened'])
@@ -229,6 +233,25 @@ class LocalServerSecurityTests(unittest.TestCase):
         ids = ['a' * 32, 'b' * 32]
         self.assertIn('error', self.app.compare({'run_ids': ids, 'friend_mappings': {ids[0]: {'key': 'friend', 'confirmed': False}}}))
         self.assertIn('error', self.app.compare({'run_ids': ids, 'rules': {'min_responses': -1}}))
+
+    def test_comparison_normalizes_bare_confirmed_friend_id_within_account(self):
+        from test_comparison import entry
+
+        first, second = 'a' * 32, 'b' * 32
+        entries = {first: entry(first, '1', 10), second: entry(second, '2', 20)}
+        entries[second]['run']['participants'] = []
+
+        class Repository:
+            def get_run(self, run_id): return entries[run_id]['run']
+            def get_features(self, run_id): return entries[run_id]['features']
+            def save_comparison(self, snapshot): return snapshot['id']
+
+        self.app.repository = Repository()
+        for key in ['friend-1', 'acct:friend-1']:
+            result = self.app.compare({'run_ids': [first, second], 'friend_mappings': {second: {'key': key, 'confirmed': True}}})
+            self.assertEqual(result['snapshot']['exclusions'][0]['reason'], 'duplicate_counterpart')
+        foreign = self.app.compare({'run_ids': [first, second], 'friend_mappings': {second: {'key': 'other:friend-1', 'confirmed': True}}})
+        self.assertIn('error', foreign)
 
     def test_rejects_rebinding_host(self):
         status, _ = self.request('GET', '/', {'Host': f'attacker.example:{self.port}'})
@@ -426,6 +449,30 @@ class LocalServerSecurityTests(unittest.TestCase):
             self.app.current_run = {'chat_id': '5', 'source': {'sha256': 'a' * 64}, 'metrics': {'a1': {'status': 'partial'}}}
             self.assertIn('error', self.app.draft({'action': 'add', 'metric_id': 'a1'}))
             self.assertEqual(old.read_text(encoding='utf-8'), 'legacy private data')
+
+    def test_favorites_are_independent_of_draft_and_reject_a_stale_scope(self):
+        with tempfile.TemporaryDirectory() as directory, patch('telegram_wrapped.local_ui._PROJECT', Path(directory)):
+            run = {'chat_id': '5', 'source': {'sha256': 'a' * 64}, 'metrics': {'a1': {'status': 'partial'}}}
+            self.app.current_run = run
+            self.app.draft({'action': 'add', 'metric_id': 'a1'})
+            draft_file, = (Path(directory) / 'data_local' / 'drafts').glob('*.json')
+            old = json.loads(draft_file.read_text(encoding='utf-8'))
+            old.pop('favorites')
+            draft_file.write_text(json.dumps(old), encoding='utf-8')
+            opened = self.app.draft({'action': 'get'})
+            self.assertEqual(opened['favorites'], [])
+            mark = {'action': 'favorite', 'metric_id': 'a1', 'selected': True, 'scope': opened['scope']}
+            self.assertEqual(self.app.draft(mark)['favorites'], ['a1'])
+            self.assertEqual(self.app.draft(mark)['items'], opened['items'])
+            self.app.draft({'action': 'remove', 'metric_id': 'a1'})
+            reopened = LocalApplication()
+            reopened.current_run = run
+            self.assertEqual(reopened.draft({'action': 'get'})['favorites'], ['a1'])
+            reopened.current_run = {**run, 'source': {'sha256': 'b' * 64}}
+            self.assertIn('error', reopened.draft(mark))
+            self.assertEqual(reopened.draft({'action': 'get'})['favorites'], [])
+            reopened.current_run = run
+            self.assertEqual(reopened.draft({**mark, 'selected': False})['favorites'], [])
 
     def test_drafts_remain_separate_after_sequential_chats_in_one_account(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -658,7 +705,7 @@ class LocalServerSecurityTests(unittest.TestCase):
                         break
                     time.sleep(.05)
                 self.assertEqual(state['job']['phase'], 'completed', state['job'])
-                self.assertEqual(len(state['result']['metrics']), 142)
+                self.assertEqual(len(state['result']['metrics']), 134)
                 self.assertEqual(len(list((root / 'output').glob('*.json'))), 1)
                 self.assertEqual(len(list((root / 'output').glob('*.html'))), 1)
                 self.assertTrue((root / 'data_local' / 'core.sqlite3').exists())
@@ -681,14 +728,14 @@ class LocalServerSecurityTests(unittest.TestCase):
                 self.assertEqual(portable['account_namespace'], 'local')
                 self.assertIsNone(portable['coverage_declaration'])
                 self.assertTrue(portable['period']['end_exclusive'])
-                self.assertEqual(sum(portable['status_counts'].values()), 142)
+                self.assertEqual(sum(portable['status_counts'].values()), 134)
                 self.assertEqual(portable['errors'], [])
                 before = state['result']['metrics']
                 self.app.catalog['a1']['name'] = 'current changed name'
                 self.app.catalog['a1']['definition'] = 'current changed formula'
                 opened = self.request('POST', '/api/open', headers, json.dumps({'run_id': history[0]['id']}).encode())
                 self.assertTrue(json.loads(opened[1])['opened'])
-                self.assertEqual(len(self.app.state()['result']['metrics']), 142)
+                self.assertEqual(len(self.app.state()['result']['metrics']), 134)
                 self.assertEqual(self.app.state()['result']['metrics'], before)
                 self.assertNotEqual(self.app.state()['result']['metrics']['a1']['name'], self.app.catalog['a1']['name'])
                 self.assertNotEqual(self.app.state()['result']['metrics']['a1']['definition'], self.app.catalog['a1']['definition'])
@@ -752,7 +799,7 @@ class LocalServerSecurityTests(unittest.TestCase):
                     json.dumps({'metric_id': 'b2', 'offset': -1}).encode())[1]))
                 fresh_app = LocalApplication()
                 self.assertTrue(fresh_app.open_run({'run_id': history[0]['id']})['opened'])
-                self.assertEqual(len(fresh_app.state()['result']['metrics']), 142)
+                self.assertEqual(len(fresh_app.state()['result']['metrics']), 134)
                 self.assertIn('error', json.loads(self.request('POST', '/api/open', headers,
                     json.dumps({'run_id': '../../source.json'}).encode())[1]))
 
@@ -921,16 +968,20 @@ class LocalServerSecurityTests(unittest.TestCase):
         ui = Path(__file__).resolve().parents[1] / 'src' / 'telegram_wrapped' / 'ui' / 'app.js'
         harness = r"""
 const fs = require('fs'), vm = require('vm');
-class Element {constructor(tag){this.tag=tag;this.children=[];this.style={};this.hidden=true;this.textContent='';this.value='';} append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} setAttribute(){} addEventListener(){} }
+class Element {constructor(tag){this.tag=tag;this.children=[];this.style={};this.dataset={};this.hidden=true;this.textContent='';this.value='';} append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} setAttribute(){} addEventListener(){} querySelectorAll(){return [];} }
 const els={}; global.window=global; global.requestAnimationFrame=callback=>callback(); global.localStorage={getItem:()=>null,setItem:()=>{}}; global.document={createElement:tag=>new Element(tag),getElementById:id=>els[id] ||= new Element(id),querySelector:()=>({content:'token'})};
 vm.runInThisContext(fs.readFileSync(require('path').join(require('path').dirname(process.argv[1]),'metric-presentation.js'),'utf8'));
 let code=fs.readFileSync(process.argv[1],'utf8').replace('refresh();\nhistory();','');
 vm.runInThisContext(code);
-showCharts({metrics:{b12:{value:{calendar:{'2026-01-01':2,'2026-01-02':1}}},b13:{value:{by_month:{'2026-01':3}}},a1:{details:{by_actor:{'u1':2,'u2':1}}}}});
+showCharts({metrics:{
+  b12:{status:'computed',value:{calendar:{'2026-01-01':2,'2026-01-02':1}}},
+  b13:{status:'computed',value:{by_month:{'2026-01':3}}},
+  a1:{status:'computed',value:3,details:{by_actor:{'u1':2,'u2':1}}},
+}});
 const flatten=e=>[e.textContent,...e.children.flatMap(flatten)];
 const rendered=flatten(els['charts-content']);
-if(!rendered.includes('2026-01-01: 2')||!rendered.includes('2026-01: 3')||!rendered.includes('u1: 2'))process.exit(2);
-showCharts({metrics:{}}); if(els['charts-content'].children.length!==3 || els['charts-content'].children.some(x=>x.children.length!==3 || x.children[2].tag!=='p'))process.exit(3);
+if(!rendered.includes('Календарь активности по дням')||!rendered.includes('01.26')||!rendered.includes('u1')||!rendered.includes('66,67 %'))process.exit(2);
+showCharts({metrics:{}}); if(els['charts-content'].children.length!==1 || !flatten(els['charts-content']).includes('Данные об активности недоступны.'))process.exit(3);
 document.getElementById('draft').hidden=false;renderDraft([{metric_id:'a1',note:'chat 5'}]);
 resetForNewRun();if(!els.draft.hidden || els['draft-list'].children.length)process.exit(4);
 renderDraft([{metric_id:'b1',note:'chat 6'}]);if(flatten(els['draft-list']).includes('a1'))process.exit(5);
@@ -986,7 +1037,7 @@ pollSlice(sliceGeneration).then(()=>{const root=els['metric-list'],labels=flatte
                 full = calculate({**window, 'coverage_complete': True})
                 self.assertTrue(full['analysis_config']['chat_coverage'][0]['complete'])
                 self.assertTrue(full['coverage_declaration']['complete'])
-                self.assertEqual(sum(full['status_counts'].values()), 142)
+                self.assertEqual(sum(full['status_counts'].values()), 134)
                 self.assertEqual(full['metrics']['a1']['status'], 'computed')
                 self.assertFalse(self.app.state()['job']['cache_hit'])
                 self.assertTrue(self.app.start_slice({'author_id': 'user1'})['started'])
@@ -1351,6 +1402,84 @@ def test_media_descriptor_rejects_unsafe_and_unsupported_paths(tmp_path):
     assert app._media_descriptor({'file': 'voice.ogg', 'media_type': 'voice_message'})['url'].startswith('/api/media/')
     assert app._media_descriptor({'file': '../secret.ogg'})['url'] is None
     assert app._media_descriptor({'file': 'page.html'})['url'] is None
+
+def test_media_gallery_follows_run_evidence_and_uses_local_thumbnails(tmp_path):
+    from telegram_wrapped.core.storage import import_source
+
+    data = tmp_path / 'data_local'
+    data.mkdir()
+    media = tmp_path / 'media'
+    media.mkdir()
+    (media / 'preview.jpg').write_bytes(b'synthetic placeholder')
+    (media / 'sticker.webp').write_bytes(b'synthetic placeholder')
+    emoji_paths = ['media/sticker.webp']
+    for number in range(12):
+        relative = f'media/emoji-{number}.webp'
+        (tmp_path / relative).write_bytes(b'synthetic placeholder')
+        emoji_paths.append(relative)
+    emoji_parts = [
+        {'type': 'custom_emoji', 'text': f'🙂{position}', 'document_id': relative}
+        for position, relative in enumerate(emoji_paths)
+    ]
+    source = tmp_path / 'result.json'
+    source.write_text(json.dumps({'id': 5, 'messages': [
+        {'id': 1, 'type': 'message', 'from_id': 'alice', 'text': '', 'media_type': 'animated',
+         'file': 'media/not-downloaded.mp4', 'thumbnail': 'media/preview.jpg'},
+        {'id': 2, 'type': 'message', 'text': '', 'media_type': 'animation',
+         'file': '../outside.mp4', 'thumbnail': '../outside.jpg'},
+        {'id': 3, 'type': 'message', 'text': '🙂', 'text_entities': emoji_parts[:12]},
+        {'id': 4, 'type': 'message', 'text': '🙂', 'text_entities': [emoji_parts[0], emoji_parts[12]]},
+        {'id': 5, 'type': 'message', 'media_type': 'sticker', 'file': 'media/sticker.webp'},
+        {'id': 6, 'type': 'message', 'media_type': 'sticker', 'file': 'media/sticker.webp'},
+    ]}), encoding='utf-8')
+    app = LocalApplication()
+    with patch('telegram_wrapped.local_ui._PROJECT', tmp_path), patch('telegram_wrapped.local_ui._pick_file', return_value=str(source)):
+        digest = app.select()['source']['sha256']
+        import_source(source, data / 'core.sqlite3', '5')
+        app.current_run = {'chat_id': '5', 'source': {'sha256': digest}, 'metrics': {
+            'e13': {
+                'value': {'by_actor': {'alice': {'top': [{'key': 'gif-id', 'count': 2}]}}},
+                'details': {'preview_keys_by_actor': {'alice': [{'chat_id': '5', 'message_id': 1}]}},
+                'evidence': [
+                    {'chat_id': 'other', 'message_id': 1},
+                    {'chat_id': '5', 'message_id': 1},
+                    {'chat_id': '5', 'message_id': 2},
+                ],
+            },
+            'e6': {'evidence': [{'chat_id': '5', 'message_id': 3}, {'chat_id': '5', 'message_id': 4}]},
+            'e10': {
+                'value': {'top': [{'count': 3}, {'count': 1}]},
+                'details': {'preview_keys': [{'chat_id': '5', 'message_id': 5}, {'chat_id': 'other', 'message_id': 6}]},
+                'evidence': [{'chat_id': 'other', 'message_id': 6}, {'chat_id': '5', 'message_id': 5}],
+            },
+        }}
+        gifs = app.media_gallery({'metric_id': 'e13'})
+        assert len(gifs['items']) == 1
+        gif = gifs['items'][0]
+        assert gif['evidence_offset'] == 1
+        assert gif['media']['preview_only']
+        assert gif['media']['kind'] == 'animation'
+        assert gif['media']['mime'] == 'image/jpeg'
+        assert gifs['missing'] == 1 and gifs['next_offset'] is None
+        assert app.media_gallery({'metric_id': 'e13', 'actor_id': 'bob'})['items'] == []
+        selected_gif, = app.media_gallery({'metric_id': 'e13', 'actor_id': 'alice', 'ranked': True})['items']
+        assert selected_gif['media']['preview_only']
+        assert (selected_gif['rank'], selected_gif['count'], selected_gif['evidence_offset']) == (1, 2, 1)
+        emoji = app.media_gallery({'metric_id': 'e8'})
+        assert [item['label'] for item in emoji['items']] == [f'🙂{i}' for i in range(10)]
+        assert all(item['media']['mime'] == 'image/webp' for item in emoji['items'])
+        more = app.media_gallery({'metric_id': 'e8', 'offset': emoji['next_offset']})
+        assert [item['label'] for item in more['items']] == ['🙂10', '🙂11', '🙂12']
+        assert [item['evidence_offset'] for item in more['items']] == [0, 0, 1]
+        assert more['next_offset'] is None
+        assert app.media_gallery({'metric_id': 'e13', 'offset': 2})['items'] == []
+        assert app.media_gallery({'metric_id': 'i4'}).get('error')
+        ranked = app.media_gallery({'metric_id': 'e10', 'ranked': True})
+        assert [(item['rank'], item['count'], item['evidence_offset']) for item in ranked['items']] == [
+            (1, 3, 1), (2, 1, None),
+        ]
+        assert ranked['items'][0]['media']['mime'] == 'image/webp'
+        assert ranked['items'][1]['media']['url'] is None
 
 def test_media_range_http_and_stale_token(tmp_path):
     app = LocalApplication()

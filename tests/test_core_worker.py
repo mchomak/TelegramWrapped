@@ -59,7 +59,7 @@ def test_worker_completes_normalized_snapshot(tmp_path, monkeypatch):
             assert kwargs['messages'][0].key.account_id == 'local'
             return 9
         def complete(self, job_id, worker_id, source_id, run, features, **kwargs):
-            assert source_id == 9 and len(run['metrics']) == 142
+            assert source_id == 9 and len(run['metrics']) == 134
             assert run['analysis_config']['owner_id'] == 'u'
             assert features == {'feature': 1}
             self.run = run

@@ -12,7 +12,6 @@ button:not(.primary){background:var(--surface-2);border:1px solid var(--border);
 
 .evidence-message{margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);overflow-wrap:anywhere;white-space:pre-wrap}.evidence-message strong{color:var(--foreground)}.evidence-controls{display:flex;gap:8px;flex-wrap:wrap}.evidence-controls button:disabled{opacity:.5;cursor:default}
 
-.chart{margin:20px 0;overflow-x:auto}.chart table{border-collapse:collapse;width:100%;font-size:13px}.chart th,.chart td{text-align:left;padding:7px;border-bottom:1px solid var(--border)}.chart td:last-child{width:45%}.chart-bar{height:12px;background:var(--brand-2);border-radius:4px}
 
 .draft-item{padding:12px 0;border-bottom:1px solid var(--border)}.draft-item textarea{display:block;width:100%;min-height:64px;margin:8px 0;background:var(--surface-2);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:8px}.draft-item button{margin-right:8px}
 
@@ -54,16 +53,14 @@ fieldset label:not(:has(input[type=checkbox])){margin:10px 0}
 #phase{margin-top:8px}#phase:not(.error){color:var(--muted)}
 .metric summary::-webkit-details-marker{display:none}
 .metric summary{border-radius:4px}
+.metric[open] details > summary::before{transform:none}
+.metric[open] details[open] > summary::before{transform:rotate(90deg)}
 .metric summary:hover .metric-name{color:#b6c7ff}
 .metric-name{min-width:0;overflow-wrap:anywhere}
 .metric-detail{overflow-wrap:anywhere}
 pre{max-width:100%;padding:12px;border-radius:8px;background:var(--surface-2)}
 .history-row span{min-width:0;overflow-wrap:anywhere}
 .history-row>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
-.chart table{min-width:360px}
-.chart th{color:var(--muted);font-weight:600}
-.chart th,.chart td{padding:10px 8px}
-.chart-bar{min-height:12px;background:linear-gradient(90deg,var(--brand-2),#91aaff);border-radius:6px}
 .draft-item textarea{resize:vertical;border-color:var(--input-border)}
 @media(max-width:760px){
   .sidebar nav{flex-wrap:wrap;gap:4px}
@@ -85,7 +82,6 @@ pre{max-width:100%;padding:12px;border-radius:8px;background:var(--surface-2)}
 .metric-value-table th,.metric-value-table td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .metric-value-table th{width:35%;color:var(--muted);font-weight:600}
 .metric-value-table .metric-value-table th{width:40%}
-.metric-value-bar{height:8px;margin-top:4px;background:var(--brand-2);border-radius:4px}
 .metric-records{padding-left:22px}.metric-records>li{margin:8px 0}
 .metric-value-status{color:#f5b740;margin-bottom:8px}
 .metric-technical{margin:12px 0}.metric-technical summary{cursor:pointer}
@@ -105,5 +101,333 @@ pre{max-width:100%;padding:12px;border-radius:8px;background:var(--surface-2)}
 #asr-quality-content th,#asr-quality-content td{white-space:nowrap;min-width:95px}
 #asr-quality-content th:first-child,#asr-quality-content td:first-child{min-width:150px}
 .evidence-message audio,.evidence-message video,.evidence-message img{display:block;max-width:100%;max-height:360px;margin:10px 0}
+.metric-gallery{margin:12px 0}
+.metric-gallery-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:10px;padding:0;list-style:none}
+.metric-gallery-list:empty{display:none}
+.metric-gallery-list>li{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+.metric-gallery-list>li>button{align-self:start;margin-top:auto}
+.metric-gallery-list .telegram-media{display:grid;gap:6px;justify-items:center;align-content:center;min-height:110px;text-align:center}
+.metric-gallery-list .telegram-media img,.metric-gallery-list .telegram-media video,.metric-gallery-list canvas{display:block;max-width:100%;max-height:130px;object-fit:contain}
+.telegram-tgs-surface{display:grid;justify-items:center;align-items:center;min-height:2em}
+.telegram-tgs canvas{max-width:100%;max-height:240px;object-fit:contain}
+.telegram-emoji{display:inline-grid;width:1.55em;height:1.55em;vertical-align:middle;place-items:center}
+.telegram-emoji .telegram-tgs,.telegram-emoji .telegram-tgs-surface{display:grid;place-items:center;min-height:0;width:100%;height:100%}
+.telegram-emoji img,.telegram-emoji video,.telegram-emoji canvas,.evidence-message .telegram-emoji img,.evidence-message .telegram-emoji video{display:block;width:100%;height:100%;margin:0;object-fit:contain}
 .metric-detail table{max-width:100%}
 @media(max-width:760px){.metric-detail{padding-left:0}.sidebar nav{overflow-wrap:anywhere}}
+
+.history-row .history-info{flex:1 1 230px}
+.history-info .hint{margin:4px 0}
+.history-mapping{margin-top:8px}
+.history-mapping summary{cursor:pointer;color:var(--muted);font-size:13px}
+.history-mapping label{margin-top:8px}
+#comparison-selection{margin:8px 0 12px;color:var(--muted)}
+#comparison > label{margin-bottom:12px;max-width:200px}
+#compare-start{margin-right:8px}
+#comparison-result{margin-top:12px;overflow-wrap:anywhere}
+#comparison-result > button{margin:0 8px 8px 0}
+.comparison-heading{margin-bottom:12px}
+.comparison-heading .hint{margin:4px 0}
+.comparison-heading summary,.comparison-friend > summary{cursor:pointer}
+.comparison-metric{padding:10px 0;border-top:1px solid var(--border)}
+.comparison-metric > summary{cursor:pointer;padding:3px 0}
+.comparison-metric > summary .badge{display:inline-block;margin-left:8px;vertical-align:middle}
+.comparison-friend{margin:8px 0;padding:8px 12px;border:1px solid var(--border);border-radius:8px}
+.comparison-exclusions{margin:8px 0;padding-left:22px}
+.comparison-exclusions .hint{margin:2px 0 8px}
+.history-export{margin:16px 0}
+.history-export .hint{margin:6px 0}
+#full-run-export{padding:12px;margin:0 0 14px;border:1px solid var(--border);border-radius:12px}
+#full-run-export p{margin:6px 0 0}
+#export-run-status:empty{display:none}
+.metric-calendar{display:grid;gap:10px;margin:10px 0}
+.semantic-month-filter{max-width:280px;margin:0 0 14px}
+.semantic-period-count{font-size:12px;color:var(--muted)}
+@media(max-width:760px){.semantic-period-count{flex:1 0 100%;padding-inline-start:24px}}
+.calendar-lists{display:grid;gap:12px}
+.calendar-group{border:1px solid var(--border);border-radius:12px;padding:12px}
+.calendar-group>summary{cursor:pointer;font-weight:600}
+.calendar-candidates{display:grid;gap:8px;margin:10px 0}
+.calendar-candidate{background:var(--surface-2);border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.calendar-candidate h3,.calendar-candidate p{margin:0 0 8px}
+.calendar-candidate blockquote{margin:8px 0;padding-left:12px;border-inline-start:3px solid var(--primary)}
+.comparison-panel{margin-top:8px}
+.comparison-table-scroll{max-width:100%;margin:6px 0;overflow-x:auto;overscroll-behavior-inline:contain}
+.comparison-table-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.comparison-table{width:100%;min-width:535px;border-collapse:collapse;font-size:13px}
+.comparison-table th,.comparison-table td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--border)}
+.comparison-table thead th,.comparison-value-details{color:var(--muted)}
+.comparison-table thead th{white-space:nowrap}
+.comparison-value-details{display:grid;gap:4px}
+.comparison-row-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px}
+.comparison-row-actions button{padding:5px 8px;font-size:13px}
+.comparison-row-actions > div:not(:empty){flex:1 1 100%;min-width:0}
+.comparison-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:760px){
+  .comparison-ranking-scroll{overflow:visible}
+  .comparison-ranking-scroll .comparison-table{display:block;min-width:0}
+  .comparison-ranking-scroll thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .comparison-ranking-scroll tbody{display:block}
+  .comparison-ranking-scroll tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .comparison-ranking-scroll th,.comparison-ranking-scroll td{padding:0;border:0}
+  .comparison-ranking-scroll tr > :nth-child(n+3){grid-column:1 / -1}
+  .comparison-ranking-scroll td:nth-child(2)::before{content:'Место '}
+}
+
+.activity-highlights,
+.activity-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.activity-charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+button.activity-highlight {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.activity-highlight span,
+.activity-highlight small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.activity-highlight strong {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+.activity-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.activity-chart > :is(.metric-plot,.metric-composition) {
+  align-self: stretch;
+}
+.activity-chart > .hint { margin: 0; }
+.activity-chart > button { margin-top: auto; }
+.activity-calendar > summary { cursor: pointer; }
+.activity-calendar > summary + div { margin-block: 12px; }
+.metric-distribution-leaders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.metric-distribution-leader {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.metric-plot {
+  --plot-axis: 44px;
+  container-type: inline-size;
+  margin: 8px 0;
+  min-width: 0;
+}
+.metric-plot-graph {
+  display: grid;
+  grid-template-columns: var(--plot-axis) minmax(0, 1fr);
+  height: 110px;
+}
+.metric-plot-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-right: 5px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.1;
+}
+.metric-plot-bars {
+  display: grid;
+  align-items: end;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    var(--border) calc(25% - 1px) 25%
+  );
+  border-bottom: 1px solid var(--border);
+}
+.metric-plot-column {
+  grid-row: 1;
+  min-width: 0;
+  align-self: end;
+  width: 84%;
+  justify-self: center;
+  background: var(--brand-2);
+  border-radius: 2px 2px 0 0;
+}
+.metric-plot-ticks,
+.metric-plot-category-ticks {
+  margin: 6px 0 0 var(--plot-axis);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.1;
+}
+.metric-plot-ticks {
+  position: relative;
+  min-height: 12px;
+}
+.metric-plot-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.metric-plot-ticks span:first-child { left: 0 !important; transform: none; }
+.metric-plot-ticks span:last-child:not(:first-child) { left: auto !important; right: 0; transform: none; }
+.metric-plot-category-ticks { display: grid; text-align: center; }
+@container (max-width: 230px) {
+  .metric-plot-ticks span:nth-child(2):not(:last-child),
+  .metric-plot-ticks span:nth-child(4):not(:last-child) { display: none; }
+}
+.metric-heatmap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 106px), 1fr));
+  gap: 12px;
+}
+.metric-heatmap-month {
+  max-width: 166px;
+}
+.metric-heatmap-month h4 { margin: 0 0 6px; font-size: 12px; }
+.metric-heatmap-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.metric-heatmap-weekday {
+  text-align: center;
+  color: var(--muted);
+  font-size: 9px;
+}
+.metric-heatmap-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+.metric-heatmap-0 { border: 1px solid var(--border); background: var(--surface-2); }
+.metric-heatmap-1 { background: color-mix(in srgb, var(--brand-2) 28%, var(--surface-2)); }
+.metric-heatmap-2 { background: color-mix(in srgb, var(--brand-2) 48%, var(--surface-2)); }
+.metric-heatmap-3 { background: color-mix(in srgb, var(--brand-2) 72%, var(--surface-2)); }
+.metric-heatmap-4 { background: var(--brand-2); }
+.metric-heatmap-missing { border: 1px dashed var(--border); }
+.metric-heatmap-outside { visibility: hidden; }
+.metric-composition {
+  display: grid;
+  grid-template-columns: minmax(60px, 105px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0;
+}
+.metric-composition-wheel {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.metric-composition-wheel::after {
+  content: '';
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-1);
+}
+.metric-composition-legend {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.metric-composition-legend li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) max-content max-content;
+  align-items: baseline;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.metric-composition-legend strong { white-space: nowrap; }
+.metric-composition-marker {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+.metric-composition-count { color: var(--muted); }
+.metric-ratio {
+  display: block;
+  width: 100%;
+  height: 11px;
+  accent-color: var(--brand-2);
+}
+@media (max-width: 760px) {
+  .activity-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-composition {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .metric-composition-wheel { width: 76px; }
+}
+
+/* Metric selection and the local Wrapped draft. */
+.metric{scroll-margin-top:16px}
+.favorite-marker{color:#f5b740}
+.favorite-button[aria-pressed="true"]{color:#f5b740;border-color:currentColor}
+.favorites-filter{align-self:end;padding-block:8px}
+.draft-item .draft-heading{font-weight:700;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#phase{overflow-wrap:anywhere}
+.metric-value-table th button{max-width:100%;overflow-wrap:anywhere}
+
+/* The same chart feedback works with a mouse, touch and the keyboard. */
+.metric-plot,.metric-heatmap,.metric-composition{position:relative}
+.chart-tooltip{
+  position:absolute;z-index:2;transform:translateX(-50%);pointer-events:none;
+  max-width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:7px;
+  overflow-wrap:anywhere;background:var(--elevated);color:var(--foreground);font-size:12px;
+  box-shadow:0 4px 12px #0005
+}
+.metric-plot-column,.metric-heatmap-cell:not(.metric-heatmap-outside),.metric-composition-wheel,.metric-composition-legend li{cursor:pointer}
+.metric-plot-column:hover,.metric-heatmap-cell:hover{filter:brightness(1.25)}
+.metric-plot-column:focus-visible,.metric-composition-legend li:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+.metric-share{display:grid;gap:12px}
+.metric-table-scroll{min-width:0;overflow-x:auto}
+.metric-actor-table th,.metric-actor-table td{padding:9px 8px}
+.metric-actor-table th:not(:first-child),.metric-actor-table td{text-align:right}
+.metric-actor-table th:not(:first-child){width:auto}
+.metric-actor-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;margin-top:14px}
+.metric-actor-charts h4,.metric-chart-title,.metric-actors h4,.metric-peak-windows h4{margin:0}
+.metric-actor-charts .metric-composition{width:100%}
+
+.history-versions{margin:0 0 12px;padding:6px 12px;color:var(--muted);overflow-wrap:anywhere}
+.history-versions summary,.comparison-help summary{cursor:pointer}
+.history-version{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0}
+.comparison-help{margin:8px 0 14px;color:var(--muted)}
+.comparison-help p{margin-top:6px;max-width:72ch}
+
+#asr-quality-content{overflow:visible}
+.asr-table-group{margin-top:24px}
+.asr-table-group h3{margin:0 0 10px}
+.asr-scroll-hint{margin:8px 0 0}
+#asr-quality-content .metric-table-scroll{
+  border:1px solid var(--border);border-radius:8px;padding-bottom:5px;
+  scrollbar-gutter:stable
+}
+#asr-quality-content table{table-layout:fixed;width:100%;min-width:1010px}
+#asr-quality-content th,#asr-quality-content td{white-space:normal;vertical-align:middle;text-align:right;overflow-wrap:anywhere}
+#asr-quality-content th:first-child,#asr-quality-content td:first-child{width:135px;text-align:left}
+#asr-quality-content th button{width:100%;padding:6px 4px;font-size:12px;line-height:1.25;text-align:inherit}
+#asr-quality-content tbody tr:last-child>*{border-bottom:0}
+.metric-ratio-wrap{position:relative}

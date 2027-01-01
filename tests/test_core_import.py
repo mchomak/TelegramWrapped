@@ -1,4 +1,4 @@
-﻿import json
+import json
 from telegram_wrapped.core.sources import inspect_source, load_messages
 from telegram_wrapped.core.runner import run_analysis
 
@@ -13,8 +13,8 @@ def test_enriched_source_and_registry(tmp_path):
     assert messages[0].spoken_text == 'speech'
     assert messages[1].spoken_text == ''
     results = run_analysis(messages)
-    assert len(results) == 142
-    assert sum(r.status == 'deferred' for r in results.values()) == 32
+    assert len(results) == 134
+    assert sum(r.status == 'deferred' for r in results.values()) == 24
 
 
 def test_missing_id_requires_mapping_and_import_is_idempotent(tmp_path):
@@ -315,10 +315,34 @@ def test_media_resolution_blocks_escape_and_hashes(tmp_path):
         resolve_media(root, 'link')
 
 
+def test_media_rankings_hash_identical_originals_and_exclude_posters(tmp_path):
+    from telegram_wrapped.core.media import original_media_hashes, with_original_media_hashes
+
+    (tmp_path / 'one.webp').write_bytes(b'same-sticker')
+    (tmp_path / 'two.webp').write_bytes(b'same-sticker')
+    (tmp_path / 'preview.jpg').write_bytes(b'preview')
+    source = tmp_path / 'chat.json'
+    source.write_text(json.dumps({'id': 1, 'messages': [
+        {'id': 1, 'from_id': 'a', 'date': '2026-01-01T09:00:00', 'media_type': 'sticker',
+         'file': 'one.webp', 'sticker_set_name': 'Named example'},
+        {'id': 2, 'from_id': 'b', 'date': '2026-01-01T09:01:00', 'media_type': 'sticker', 'file': 'two.webp'},
+        {'id': 3, 'from_id': 'b', 'date': '2026-01-01T09:02:00', 'media_type': 'animation',
+         'file': 'missing.mp4', 'thumbnail': 'preview.jpg'},
+    ]}), encoding='utf-8')
+    messages = load_messages(source, '1')
+    hashes = original_media_hashes(messages, {messages[0].source_refs[0]: tmp_path})
+    assert hashes == {'1': hashes['2'], '2': hashes['1']}
+    results = run_analysis(with_original_media_hashes(messages, hashes))
+    assert results['e10'].value['top'] == [{'key': 'sha256:' + hashes['1'], 'count': 2}]
+    assert results['e12'].value['top'][0]['name'] == 'Named example'
+    assert results['e13'].value['top'] == []
+    assert results['e13'].value['unknown_identity_sends'] == 1
+
+
 def test_equal_timestamps_do_not_break_full_analysis(tmp_path):
     source = tmp_path / 'same-time.json'
     source.write_text(json.dumps({'id': 1, 'type': 'personal_chat', 'messages': [{'id': 1, 'from_id': 'a', 'date_unixtime': '1771400000', 'text': 'a'}, {'id': 2, 'from_id': 'b', 'date_unixtime': '1771400000', 'text': 'b'}]}), encoding='utf-8')
-    assert len(run_analysis(load_messages(source, '1'))) == 142
+    assert len(run_analysis(load_messages(source, '1'))) == 134
 
 
 def test_import_closes_database_connection(tmp_path, monkeypatch):

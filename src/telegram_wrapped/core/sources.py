@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -77,6 +78,7 @@ def inspect_source(path, account_id=None, chat_id_override=None):
             continue
         messages = [m for m in chat['messages'] if isinstance(m, dict)]
         participants = {}
+        usernames = {}
         asr_count = asr_present = 0
         dates = []
         timestamp_conflicts = 0
@@ -84,6 +86,9 @@ def inspect_source(path, account_id=None, chat_id_override=None):
             actor = row.get('from_id')
             if actor is not None:
                 participants[str(actor)] = row.get('from') or str(actor)
+                username = row.get('from_username')
+                if isinstance(username, str) and re.fullmatch(r'@?[A-Za-z0-9_]{1,32}', username):
+                    usernames[str(actor)] = username.lstrip('@')
             asr = row.get('local_asr')
             if isinstance(asr, dict):
                 asr_present += 1
@@ -97,9 +102,13 @@ def inspect_source(path, account_id=None, chat_id_override=None):
                     timestamp_conflicts += 1
             if date:
                 dates.append(date.astimezone(timezone.utc).isoformat())
+        chat_username = chat.get('username')
         summaries.append({'id': _chat_id(chat, chat_id_override), 'name': chat.get('name'),
+                          **({'username': chat_username.lstrip('@')} if isinstance(chat_username, str)
+                             and re.fullmatch(r'@?[A-Za-z0-9_]{1,32}', chat_username) else {}),
                           'type': chat.get('type', 'unknown'), 'message_count': len(messages),
-                          'participants': [{'id': k, 'name': v} for k, v in participants.items()],
+                          'participants': [{'id': k, 'name': v, **({'username': usernames[k]} if k in usernames else {})}
+                                             for k, v in participants.items()],
                           'asr_count': asr_count, 'asr_present': asr_present, 'timestamp_conflicts': timestamp_conflicts,
                           'date_min': min(dates) if dates else None, 'date_max': max(dates) if dates else None,
                           'media_count': sum(bool(m.get('file') or m.get('photo')) for m in messages)})
@@ -180,7 +189,7 @@ def load_messages(path, chat_id, account_id=None, chat_id_override=None, timezon
         size = row.get('file_size')
         if not isinstance(size, int) or isinstance(size, bool) or size < 0:
             size = None
-        edited, _ = _date(row.get('edited'), zone)
+        edited, _, _, _ = _timestamp({'date_unixtime': row.get('edited_unixtime'), 'date': row.get('edited')}, zone)
         reply_id = row.get('reply_to_message_id')
         result.append(Message(key=key, actor_id=actor, actor_name=row.get('from'), chat_type={'personal_chat': 'personal', 'private_group': 'group', 'public_group': 'group', 'private_supergroup': 'group', 'public_supergroup': 'group'}.get(chat.get('type'), chat.get('type', 'unknown')),
                               timestamp=timestamp, timestamp_precision=precision, timestamp_source=source, timestamp_raw=timestamp_raw,

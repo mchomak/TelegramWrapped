@@ -11,14 +11,14 @@ def test_cli_exports_all_metrics(tmp_path):
     from jsonschema import Draft202012Validator
     schema = json.loads((Path(__file__).resolve().parents[1] / 'docs/core/result.schema.json').read_text(encoding='utf-8'))
     Draft202012Validator(schema).validate(data)
-    assert len(data['metrics']) == 142
+    assert len(data['metrics']) == 134
     assert data['source_manifest']['sources'][0]['role'] == 'unknown'
     assert data['source_manifest']['sources'][0]['account_namespace'] == 'local'
     assert len(data['run_id']) == 32
     assert data['account']['namespace'] == 'local' and data['account']['identity_verified'] is False
     assert data['coverage']['status'] == 'unknown'
     assert data['coverage']['start'] is None and data['coverage']['end'] is None
-    assert sum(data['status_counts'].values()) == 142
+    assert sum(data['status_counts'].values()) == 134
     assert data['errors'] == []
     assert str(tmp_path) not in json.dumps(data['source_manifest'])
     assert len(list(tmp_path.glob('telegram-wrapped-*.html'))) == 1
